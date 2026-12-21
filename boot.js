@@ -2,7 +2,7 @@
    every record, photo and password goes straight between this device and the DV Facility server. */
 'use strict';
 (() => {
-const SERVER = 'https://dvfacility.tail6db2a3.ts.net:8448';
+const SERVER = 'https://dvfacility.tail6db2a3.ts.net:8443';
 const box = new Promise((ok, no) => { const q = indexedDB.open('dv_app', 1); q.onupgradeneeded = () => q.result.createObjectStore('d'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 const get = async k => { const d = await box; return new Promise(r => { const q = d.transaction('d').objectStore('d').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(undefined); }); };
 const put = async (k, v) => { const d = await box; return new Promise(r => { const t = d.transaction('d', 'readwrite'); v === undefined ? t.objectStore('d').delete(k) : t.objectStore('d').put(v, k); t.oncomplete = t.onerror = t.onabort = () => r(); }); };
@@ -25,15 +25,15 @@ window.dvGate = gate;
 const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
 function noServer(again) {
   gate(el('h1', {textContent: 'Cannot reach the server'}), el('p', {textContent: 'Your work is safe. Check these, then try again:'}),
-    el('ol', {}, el('li', {textContent: 'You have a signal or Wi-Fi.'}), el('li', {textContent: 'The Tailscale app is on.'}), el('li', {textContent: 'If your phone asks to allow devices on your local network, choose Allow.'})),
+    el('ol', {}, el('li', {textContent: 'You have a signal or Wi-Fi.'}), el('li', {textContent: 'Wait a minute: the server may be restarting.'}), el('li', {textContent: 'If it still does not open, tell the office.'})),
     el('button', {textContent: 'Try again', onclick: again}));
 }
 function signIn(message = '', name = '') {
   const n = el('input', {name: 'name', value: name, autocomplete: 'username', autocapitalize: 'none', spellcheck: false, required: true, inputMode: 'email'}), p = el('input', {name: 'password', type: 'password', autocomplete: 'current-password', required: true});
   const b = el('button', {textContent: 'Sign in'}), f = el('form', {}, ...(message ? [el('p', {className: 'bad', role: 'alert', textContent: message})] : []), el('label', {}, 'Email', n), el('label', {}, 'Password', p), b);
-  const hint = el('p', {className: 'hint', role: 'status', hidden: true, textContent: 'If your browser asks to use devices on your local network, tap Allow. That is how it reaches the DV Facility server.'}); f.append(hint);
+  const hint = el('p', {className: 'hint', role: 'status', hidden: true, textContent: 'Still connecting. If your browser asks to use devices on your local network, tap Allow.'}); f.append(hint);
   f.onsubmit = async e => {
-    e.preventDefault(); b.disabled = true; b.textContent = 'Signing in…'; const slow = setTimeout(() => { hint.hidden = false; }, 1500);
+    e.preventDefault(); b.disabled = true; b.textContent = 'Signing in…'; const slow = setTimeout(() => { hint.hidden = false; }, 5000);
     try {
       const r = await limit(dvFetch('/_api/login', {method: 'POST', body: JSON.stringify({name: n.value, password: p.value})}), 90000), j = await r.json();
       if (!r.ok) return signIn(j.message || 'Something went wrong. Please try again.', n.value);

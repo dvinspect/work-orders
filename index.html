@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' blob: data: https://dvfacility.tail6db2a3.ts.net:8448 https://api.open-meteo.com https://archive-api.open-meteo.com https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' blob: data: https://dvfacility.tail6db2a3.ts.net:8443 https://api.open-meteo.com https://archive-api.open-meteo.com https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'" />
   <meta name="robots" content="noindex" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -2674,8 +2674,8 @@
           <div class="flex flex-wrap gap-2 pt-2">
             <input id="newEmpName" placeholder="Staff name" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
             <input id="newEmpEmail" placeholder="Login email" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-            <input id="newEmpPass" type="password" autocomplete="new-password" placeholder="Password (8 or more)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-            <button onclick="const n=document.getElementById('newEmpName').value.trim(); const em=document.getElementById('newEmpEmail').value.trim(); const pw=document.getElementById('newEmpPass').value.trim(); if(pw.length<8){showToast('Password too short','Use at least 8 characters.','amber');return;} if(n&&em){state.employees.push({id:'e'+Date.now(),name:n,email:em,password:pw,role:'Technician',active:true}); persistState(); render(); showToast('Staff Account Created', n+' can log in with '+em);}" class="px-4 py-2 rounded-lg bg-blue-900 text-white text-xs font-semibold">Create Staff Login</button>
+            <input id="newEmpPass" type="password" autocomplete="new-password" placeholder="Password (10 or more)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+            <button onclick="const n=document.getElementById('newEmpName').value.trim(); const em=document.getElementById('newEmpEmail').value.trim(); const pw=document.getElementById('newEmpPass').value.trim(); if(pw.length<10){showToast('Password too short','Use at least 10 characters.','amber');return;} if(n&&em){state.employees.push({id:'e'+Date.now(),name:n,email:em,password:pw,role:'Technician',active:true}); persistState(); render(); showToast('Staff Account Created', n+' can log in with '+em);}" class="px-4 py-2 rounded-lg bg-blue-900 text-white text-xs font-semibold">Create Staff Login</button>
           </div>
           <p class="text-[11px] text-slate-400">Staff see only their own jobs. To let someone sign in, click <b>Edit</b> and give them a password. Changing a password, or setting someone to Disabled, signs them out.</p>
         </div>
@@ -2687,7 +2687,7 @@
       openInlineEditor(i === null ? 'Add Administrator' : 'Edit Administrator', [
         { key: 'name', label: 'Name', value: a.name || '' },
         { key: 'email', label: 'Login email', value: a.email || '' },
-        { key: 'password', label: i === null ? 'Password (8 or more characters)' : 'New password (leave empty to keep the current one)', value: '' }
+        { key: 'password', label: i === null ? 'Password (10 or more characters)' : 'New password (leave empty to keep the current one)', value: '' }
       ], v => {
         if (!v.name || !v.email) { showToast('Missing details', 'Enter a name and an email.', 'amber'); return; }
         if (!v.password) delete v.password;
