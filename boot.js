@@ -8,7 +8,7 @@ const get = async k => { const d = await box; return new Promise(r => { const q 
 const put = async (k, v) => { const d = await box; return new Promise(r => { const t = d.transaction('d', 'readwrite'); v === undefined ? t.objectStore('d').delete(k) : t.objectStore('d').put(v, k); t.oncomplete = t.onerror = t.onabort = () => r(); }); };
 let token = null, saved = 0;
 window.dvFetch = (path, o = {}) => fetch(SERVER + path, {...o, mode: 'cors', credentials: 'omit', cache: 'no-store', headers: {...(o.headers || {}), 'X-Home-App': '1', ...(token ? {Authorization: 'Bearer ' + token} : {})}});
-window.dvHosted = {data: null, get, put, signedOut: async () => {
+window.dvHosted = {data: null, openUpload: x => { x.open('POST', SERVER + '/_api/files'); if (token) x.setRequestHeader('Authorization', 'Bearer ' + token); }, get, put, signedOut: async () => {
   try { const r = await navigator.serviceWorker?.getRegistration(); const s = await r?.pushManager?.getSubscription(); await s?.unsubscribe(); } catch { }
   token = null; for (const k of ['token', 'copy']) await put(k); try { await caches.delete('dv-photos'); navigator.clearAppBadge?.(); } catch { }
   location.replace(location.pathname);

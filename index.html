@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' blob: data: https://dvfacility.tail6db2a3.ts.net:8443 https://api.open-meteo.com https://archive-api.open-meteo.com https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' blob: data:; media-src blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' blob: data: https://dvfacility.tail6db2a3.ts.net:8443 https://api.open-meteo.com https://archive-api.open-meteo.com https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'" />
   <meta name="robots" content="noindex" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -115,6 +115,8 @@
       #woDetailBody > div:first-child { display: grid; grid-template-columns: 1fr 1fr; }
       #woDetailBody > div:first-child > button { min-height: 48px; justify-content: center; }
       #woDetailBody { padding: 16px; }
+      #mainContent .grid > * { min-width: 0; }
+      .fixed[id] button.dvSmall, #mainContent button.dvSmall { min-height: 0; }
     }
   </style>
 </head>
@@ -150,11 +152,12 @@
       <!-- Bottom User Card -->
       <div class="p-3 border-t border-slate-100 bg-slate-50/70">
         <div class="flex items-center gap-2.5 px-2 py-1.5">
-          <div id="userAvatar" class="w-8 h-8 rounded-full bg-blue-900 text-white font-semibold text-xs flex items-center justify-center shrink-0">A</div>
+          <button onclick="navigate('profile')" title="My profile" class="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-lg hover:bg-slate-100 p-1 -m-1"><div id="userAvatar" class="w-10 h-10 rounded-full bg-blue-900 text-white font-semibold text-xs flex items-center justify-center shrink-0">A</div>
           <div class="min-w-0 flex-1">
             <div id="userNameDisplay" class="text-xs font-semibold text-slate-800 truncate"></div>
             <div id="userRoleDisplay" class="text-[11px] text-slate-500 truncate"></div>
-          </div>
+            <div class="text-[11px] font-semibold text-blue-700">My profile</div>
+          </div></button>
           <button onclick="openInstallModal()" title="Install on Mobile" class="p-1.5 rounded-lg text-blue-700 hover:bg-blue-50">
             <i data-lucide="smartphone" class="w-4 h-4"></i>
           </button>
@@ -410,6 +413,7 @@
       <div id="dvCtNumbers"></div>
       <div id="dvCtRows" class="space-y-2.5"></div>
       <div id="dvCtHelp"></div>
+      <div class="pt-1"><label class="flex items-center gap-3.5 w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-800 min-h-[60px] cursor-pointer"><i data-lucide="image-plus" class="w-6 h-6 shrink-0"></i><span><span class="block font-bold text-base leading-tight">Send photos or videos</span><span class="block text-sm text-slate-500">Pick them, then choose Messages</span></span><input type="file" accept="image/*,video/*" multiple class="sr-only" onchange="dvSharePick(this)" /></label><div id="dvShareGo" class="mt-2"></div></div>
     </div>
   </div>
 
@@ -503,18 +507,17 @@
       <i data-lucide="clipboard-list" class="w-5 h-5"></i>
       <span>Jobs</span>
     </button>
-    <button onclick="navigate('quotations')" data-mnav="quotations" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
-      <i data-lucide="file-text" class="w-5 h-5"></i>
-      <span>Quotes</span>
+    <button onclick="navigate('messages')" data-mnav="messages" class="relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
+      <i data-lucide="message-circle" class="w-5 h-5"></i>
+      <span>Messages</span><span data-chat-badge class="hidden absolute top-0.5 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
     </button>
-    <button onclick="navigate('flra')" data-mnav="flra" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
+    <button onclick="navigate('receipts')" data-mnav="receipts" class="relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
+      <i data-lucide="receipt" class="w-5 h-5"></i>
+      <span>Receipts</span>
+    </button>
+    <button onclick="navigate('flra')" data-mnav="flra" class="relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
       <i data-lucide="shield-check" class="w-5 h-5"></i>
       <span>FLRA</span>
-    </button>
-    <button onclick="toggleNotifications()" aria-label="Notifications" class="relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
-      <i data-lucide="bell" class="w-5 h-5"></i>
-      <span>Alerts</span>
-      <span id="mobileNotifBadge" class="hidden absolute top-1 right-4 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
     </button>
     <button onclick="toggleSidebar(true)" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
       <i data-lucide="menu" class="w-5 h-5"></i>
@@ -581,6 +584,7 @@
       const el = document.createElement('div');
       el.className = `pointer-events-auto rounded-xl shadow-lg border px-4 py-3 text-xs toast-enter ${colors}`;
       el.innerHTML = `<div class="font-bold mb-0.5">${escapeHtml(title)}</div><div class="text-slate-600">${escapeHtml(msg)}</div>`;
+      while (stack.children.length > 1) stack.firstChild.remove();
       stack.appendChild(el);
       setTimeout(() => { el.remove(); }, 4000);
     }
@@ -621,7 +625,10 @@
           label: 'OPERATIONS',
           items: [
             { id: 'work-orders', label: 'Work Orders', icon: 'clipboard-list' },
+            { id: 'messages', label: 'Messages', icon: 'message-circle' },
             { id: 'quotations', label: 'Quotations & Notes', icon: 'file-text' },
+            ...(isAdmin ? [{ id: 'estimate', label: 'AI Estimate', icon: 'calculator' }] : []),
+            { id: 'receipts', label: 'Receipts', icon: 'receipt' },
             { id: 'work-records', label: 'Work Records', icon: 'clock' },
             { id: 'mileage', label: 'Mileage Log', icon: 'car' },
             { id: 'flra', label: 'Risk Assessment (FLRA)', icon: 'shield-check' }
@@ -706,7 +713,7 @@
       renderNotifications();
       document.querySelectorAll('[data-mnav]').forEach(btn => {
         const active = btn.dataset.mnav === state.activeView;
-        btn.className = `flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-blue-50 text-blue-900' : 'text-slate-600'}`;
+        btn.className = `relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-blue-50 text-blue-900' : 'text-slate-600'}`;
       });
       const titleMap = {
         'dashboard': 'Dashboard',
@@ -718,6 +725,10 @@
         'clients': 'Clients',
         'employees': 'Employees',
         'admins': 'Admins',
+        'messages': 'Messages',
+        'receipts': 'Receipts',
+        'estimate': 'AI Estimate',
+        'profile': 'My Profile',
         'vendors': 'Suppliers & Vendors',
         'settings': 'Lists & Custom Fields'
       };
@@ -738,6 +749,10 @@
         case 'pricebook': renderPriceBook(main); break;
         case 'recurring': renderRecurringContracts(main); break;
         case 'settings': renderSettings(main); break;
+        case 'messages': renderMessages(main); break;
+        case 'receipts': renderReceipts(main); break;
+        case 'estimate': if (state.role === 'admin') renderEstimate(main); break;
+        case 'profile': renderProfile(main); break;
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -1252,6 +1267,7 @@
           <button onclick="openMapModal('${wo.id}')" class="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-blue-100">
             <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Directions
           </button>
+          ${state.role === 'admin' ? `<button onclick="dvEstFrom('${wo.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50"><i data-lucide="calculator" class="w-3.5 h-3.5"></i> AI Estimate</button>` : ''}
           <button onclick="repeatJob('${wo.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50">
             <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i> Repeat This Job
           </button>
@@ -1607,6 +1623,7 @@
                 <input id="partReceiptInput" type="file" accept="image/*" class="hidden" />
               </label>
               <button type="button" onclick="openRonaSearchForInput()" title="Check price on RONA.ca" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 text-xs font-semibold">RONA ↗</button>
+              <label class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-semibold cursor-pointer">Scan receipt<input type="file" accept="image/*,application/pdf" class="sr-only" onchange="dvScan(this, '${wo.id}')" /></label>
               <button onclick="addPart('${wo.id}')" class="px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold">Add Part</button>
               <div id="partMatchHint" class="w-full text-[10px] text-emerald-700 font-medium hidden"></div>
             </div>
@@ -2097,7 +2114,7 @@
         (phone ? line('contactCallLink', 'phone', 'Call', phone, 'bg-emerald-50 text-emerald-900 border-emerald-200') + line('contactSmsLink', 'message-square', 'Text', phone, 'bg-sky-50 text-sky-900 border-sky-200') : none('phone-off', 'No phone number saved, so you cannot call or text.'))
         + (!c.showEmail ? '' : c.emails.length ? line('contactEmailLink', 'mail', 'Email', c.emails.join(', '), 'bg-indigo-50 text-indigo-900 border-indigo-200') : none('mail', 'No email address saved.'))
         + (c.edit && (!phone || c.showEmail && !c.emails.length) ? `<button type="button" onclick="closeContactModal(); dvCt.edit()" class="w-full py-2.5 text-sm font-semibold text-blue-700">Add ${[phone ? '' : 'a phone number', c.showEmail && !c.emails.length ? 'an email address' : ''].filter(Boolean).join(' and ')}</button>` : '');
-      document.getElementById('dvCtHelp').innerHTML = '';
+      document.getElementById('dvCtHelp').innerHTML = ''; document.getElementById('dvShareGo').innerHTML = '';
       dvContactLinks(); if (window.lucide) lucide.createIcons();
     }
     function dvContactLinks() {
@@ -2838,6 +2855,357 @@
       } catch { showToast('Not sent yet', 'The server did not answer. Your message is still here, so press Send again.', 'amber'); }
       finally { dvMsg.busy = false; dvMsgButton(); }
     }
+    // ---------- People: pictures, profiles and messages ----------
+    const dvPeople = { me: '', people: [], chats: [], ai: false, v: 0, loaded: false };
+    const dvBtn = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold min-h-[44px]';
+    const dvMain = dvBtn + ' bg-blue-900 hover:bg-blue-800 text-white disabled:opacity-50', dvPlain = dvBtn + ' bg-white border border-slate-300 text-slate-700 hover:bg-slate-50';
+    const dvField = 'w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-normal focus:ring-2 focus:ring-blue-600 outline-none';
+    const dvIcons = () => { if (window.lucide) lucide.createIcons(); };
+    const dvId = p => p + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+    async function dvApi(method, path, body) { const r = await dvCall(method, path, body === undefined ? undefined : JSON.stringify(body)); if (r.refused) { const e = new Error(r.message); e.refused = true; throw e; } return r; }
+    const dvWhy = e => e.refused ? e.message + '.' : 'The server did not answer. Check your signal and try again.';
+    function dvUpload(blob, progress) {
+      return new Promise((ok, no) => {
+        const x = new XMLHttpRequest(); window.dvHosted ? dvHosted.openUpload(x) : x.open('POST', '/_api/files');
+        x.setRequestHeader('X-Home-App', '1'); if (progress) x.upload.onprogress = e => { if (e.lengthComputable) progress(e.loaded / e.total); };
+        x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch { } if (x.status === 200) ok(j); else { const e = new Error(j.message || 'The file was not accepted'); e.refused = x.status >= 400 && x.status < 500; no(e); } };
+        x.onerror = x.ontimeout = () => no(new Error('offline')); x.send(blob);
+      });
+    }
+    async function dvShrink(file, square) { // a picture small enough to send quickly; square for profile pictures
+      const b = await createImageBitmap(file, { imageOrientation: 'from-image' }), c = document.createElement('canvas'), g = c.getContext('2d');
+      if (square) { const s = Math.min(b.width, b.height), n = Math.min(512, s); c.width = c.height = n; g.fillStyle = '#fff'; g.fillRect(0, 0, n, n); g.drawImage(b, (b.width - s) / 2, (b.height - s) / 2, s, s, 0, 0, n, n); }
+      else { const k = Math.min(1, 2000 / Math.max(b.width, b.height)); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height); }
+      return new Promise((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('unreadable')), 'image/jpeg', 0.86));
+    }
+    const dvInitials = n => String(n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    function dvFace(p, size = 'w-11 h-11 text-sm') {
+      return p && p.photo ? `<img src="${escapeHtml(p.photo)}" alt="" class="${size} rounded-full object-cover shrink-0 bg-slate-200" />` : `<span aria-hidden="true" class="${size} rounded-full bg-blue-100 text-blue-900 font-bold inline-flex items-center justify-center shrink-0">${escapeHtml(dvInitials(p && p.name))}</span>`;
+    }
+    const dvWho = key => dvPeople.people.find(p => p.key === key);
+    async function dvPeopleLoad() {
+      try { Object.assign(dvPeople, await dvApi('GET', '/_api/chat'), { loaded: true, error: '' }); } catch (e) { dvPeople.error = dvWhy(e); }
+      const n = dvPeople.chats.reduce((s, c) => s + c.unread, 0);
+      for (const b of document.querySelectorAll('[data-chat-badge]')) { b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); }
+      const me = dvWho(dvPeople.me), av = document.getElementById('userAvatar');
+      if (av && me) av.innerHTML = me.photo ? `<img src="${escapeHtml(me.photo)}" alt="" class="w-full h-full rounded-full object-cover" />` : escapeHtml(dvInitials(me.name));
+      if (state.activeView === 'messages') dvChatsDraw();
+    }
+    window.dvChatChanged = async v => { if (v === dvPeople.v && dvPeople.loaded) return; await dvPeopleLoad(); if (dvTalk.open) dvTalkLoad(); };
+
+    // ---- the list of conversations ----
+    const dvChatName = c => c.kind === 'dm' ? (dvWho(c.members.find(k => k !== dvPeople.me)) || { name: 'Former colleague' }).name : c.title;
+    const dvClock = at => { const d = new Date(at * 1000), today = new Date().toDateString() === d.toDateString(); return today ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+    const dvSaid = m => m.gone ? 'Message deleted' : m.text || (m.files[0] ? { v: 'Video', i: 'Photo' }[m.files[0].type[0]] || 'File' : '');
+    const dvGroupIcon = '<span aria-hidden="true" class="w-11 h-11 rounded-full bg-emerald-100 text-emerald-800 inline-flex items-center justify-center shrink-0"><i data-lucide="users" class="w-5 h-5"></i></span>';
+    function renderMessages(el) {
+      el.innerHTML = `<div class="max-w-2xl mx-auto space-y-4"><div class="flex flex-wrap gap-2"><button onclick="dvPickPeople(false)" class="${dvMain} flex-1 sm:flex-none"><i data-lucide="square-pen" class="w-4 h-4"></i>New message</button>${state.role === 'admin' ? `<button onclick="dvPickPeople(true)" class="${dvPlain}"><i data-lucide="users" class="w-4 h-4"></i>New group</button>` : ''}</div><div id="dvChats" class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden"></div><p class="text-xs text-slate-500">Only the people in a conversation can read it in the app.</p></div>`;
+      dvChatsDraw(); if (!dvPeople.loaded) dvPeopleLoad();
+    }
+    function dvChatsDraw() {
+      const el = document.getElementById('dvChats'); if (!el) return;
+      if (!dvPeople.loaded) { el.innerHTML = `<p class="p-6 text-sm text-slate-500 text-center">${escapeHtml(dvPeople.error || 'Loading…')}</p>`; return; }
+      el.innerHTML = dvPeople.chats.map(c => `<button data-chat="${escapeHtml(c.id)}" onclick="dvTalkOpen({chat:this.dataset.chat})" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50">${c.kind === 'dm' ? dvFace(dvWho(c.members.find(k => k !== dvPeople.me)) || { name: '?' }) : dvGroupIcon}
+        <span class="min-w-0 flex-1"><span class="flex items-baseline justify-between gap-2"><span class="font-semibold text-slate-900 text-base truncate">${escapeHtml(dvChatName(c))}</span>${c.last ? `<span class="text-xs text-slate-500 shrink-0">${dvClock(c.last.at)}</span>` : ''}</span>
+        <span class="flex items-center justify-between gap-2"><span class="text-sm truncate ${c.unread ? 'text-slate-900 font-semibold' : 'text-slate-500'}">${c.last ? escapeHtml((c.last.from === dvPeople.me ? 'You: ' : c.kind === 'dm' ? '' : c.last.name.split(' ')[0] + ': ') + dvSaid(c.last)) : 'No messages yet'}</span>${c.unread ? `<span class="min-w-[22px] h-[22px] px-1.5 rounded-full bg-blue-900 text-white text-xs font-bold inline-flex items-center justify-center shrink-0">${c.unread}</span>` : ''}</span></span></button>`).join('');
+      dvIcons();
+    }
+    function dvSheet(id, title, body) {
+      let m = document.getElementById(id); if (!m) { m = document.createElement('div'); m.id = id; m.className = 'fixed inset-0 z-[65] hidden flex items-center justify-center p-4'; document.body.appendChild(m); }
+      m.innerHTML = `<div class="absolute inset-0 bg-slate-900/50" onclick="dvSheetClose('${id}')"></div><div role="dialog" aria-label="${escapeHtml(title)}" class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4"><div class="flex items-center justify-between gap-3"><h3 class="font-bold text-lg text-slate-900">${escapeHtml(title)}</h3><button onclick="dvSheetClose('${id}')" aria-label="Close" class="p-2 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button></div>${body}</div>`;
+      m.classList.remove('hidden'); dvIcons(); return m;
+    }
+    function dvSheetClose(id) { document.getElementById(id)?.classList.add('hidden'); }
+    async function dvPickPeople(group) {
+      if (!dvPeople.loaded) await dvPeopleLoad();
+      const others = dvPeople.people.filter(p => p.key !== dvPeople.me).sort((a, b) => a.name.localeCompare(b.name)), sub = p => escapeHtml(p.title || p.role || (p.admin ? 'Administrator' : 'Staff'));
+      const none = `<p class="text-sm text-slate-500">${escapeHtml(dvPeople.error || 'There is nobody else yet. Add people under Employees.')}</p>`;
+      if (!group) return dvSheet('dvPick', 'Who is it for?', others.length ? `<div class="divide-y divide-slate-100">${others.map(p => `<button data-key="${escapeHtml(p.key)}" onclick="dvSheetClose('dvPick');dvTalkOpen({to:this.dataset.key})" class="w-full flex items-center gap-3 py-2.5 text-left">${dvFace(p)}<span><span class="block font-semibold text-slate-900">${escapeHtml(p.name)}</span><span class="block text-sm text-slate-500">${sub(p)}</span></span></button>`).join('')}</div>` : none);
+      dvSheet('dvPick', 'New group', others.length ? `<label class="block text-sm font-semibold text-slate-700">Group name<input id="dvGroupName" maxlength="60" class="${dvField}" placeholder="e.g. Snow crew" /></label><div class="divide-y divide-slate-100">${others.map(p => `<label class="flex items-center gap-3 py-2.5 cursor-pointer"><input type="checkbox" class="w-5 h-5" data-key="${escapeHtml(p.key)}" />${dvFace(p)}<span class="font-semibold text-slate-900">${escapeHtml(p.name)}</span></label>`).join('')}</div><button onclick="dvGroupMake(this)" class="${dvMain} w-full">Make group</button>` : none);
+    }
+    async function dvGroupMake(btn) {
+      const members = [...document.querySelectorAll('#dvPick input[data-key]:checked')].map(i => i.dataset.key), title = document.getElementById('dvGroupName').value;
+      btn.disabled = true;
+      try { const r = await dvApi('POST', '/_api/chat/group', { title, members }); dvSheetClose('dvPick'); await dvPeopleLoad(); dvTalkOpen({ chat: r.chat }); } catch (e) { showToast('Group not made', dvWhy(e), 'amber'); } finally { btn.disabled = false; }
+    }
+
+    // ---- one conversation ----
+    const dvTalk = { open: null, msgs: [], more: false, out: [], files: [], turn: 0, drafts: {} };
+    const dvTalkKey = () => dvTalk.open && (dvTalk.open.chat || dvTalk.open.to);
+    function dvTalkOpen(open) {
+      if (open.to) { const c = dvPeople.chats.find(c => c.kind === 'dm' && c.members.includes(open.to)); if (c) open = { chat: c.id }; }
+      dvTalkSave(); dvTalk.files.forEach(f => URL.revokeObjectURL(f.preview)); Object.assign(dvTalk, { open, msgs: [], more: false, files: [], loaded: false, error: '' });
+      let m = document.getElementById('dvTalk');
+      if (!m) {
+        m = document.createElement('div'); m.id = 'dvTalk'; m.className = 'fixed inset-0 z-[55] hidden'; document.body.appendChild(m);
+        m.innerHTML = `<div class="absolute inset-0 bg-slate-900/45" onclick="dvTalkClose()"></div><div id="dvTalkPanel" role="dialog" aria-label="Conversation" class="absolute right-0 top-0 bottom-0 w-full max-w-xl bg-white shadow-2xl flex flex-col">
+          <div id="dvTalkHead" class="px-3 py-2.5 border-b border-slate-200 flex items-center gap-2"></div><div id="dvTalkMsgs" class="flex-1 overflow-y-auto overscroll-contain px-3 py-4 bg-slate-50" aria-live="polite"></div><div id="dvTalkFiles" class="hidden px-3 pt-3 flex gap-2 overflow-x-auto"></div>
+          <div class="p-2.5 border-t border-slate-200 flex items-end gap-1.5"><label class="w-11 h-11 shrink-0 rounded-full inline-flex items-center justify-center text-blue-900 hover:bg-slate-100 cursor-pointer" title="Take a photo"><i data-lucide="camera" class="w-6 h-6"></i><input type="file" accept="image/*" capture="environment" class="sr-only" aria-label="Take a photo" onchange="dvTalkAdd(this)" /></label>
+          <label class="w-11 h-11 shrink-0 rounded-full inline-flex items-center justify-center text-blue-900 hover:bg-slate-100 cursor-pointer" title="Add photos or videos"><i data-lucide="image-plus" class="w-6 h-6"></i><input type="file" accept="image/*,video/*,application/pdf" multiple class="sr-only" aria-label="Add photos or videos" onchange="dvTalkAdd(this)" /></label>
+          <textarea id="dvTalkText" rows="1" maxlength="4000" aria-label="Message" placeholder="Message" oninput="dvTalkGrow()" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&matchMedia('(pointer: fine)').matches){event.preventDefault();dvTalkSend();}" class="flex-1 min-w-0 resize-none px-4 py-2.5 rounded-3xl border border-slate-300 bg-white text-base leading-6 outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+          <button id="dvTalkGo" onclick="dvTalkSend()" aria-label="Send" class="w-11 h-11 shrink-0 rounded-full bg-blue-900 text-white inline-flex items-center justify-center disabled:opacity-40"><i data-lucide="send" class="w-5 h-5"></i></button></div></div>`;
+        if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, dvTalkFit);
+      }
+      const t = document.getElementById('dvTalkText'); t.value = dvTalk.drafts[dvTalkKey()] || '';
+      m.classList.remove('hidden'); dvTalkHead(); dvTalkDraw(true); dvTalkFilesDraw(); dvTalkGrow(); dvTalkFit(); dvTalkLoad(true);
+    }
+    function dvTalkSave() { const k = dvTalkKey(), t = document.getElementById('dvTalkText'); if (k && t) dvTalk.drafts[k] = t.value; }
+    function dvTalkClose() { dvTalkSave(); document.getElementById('dvTalk').classList.add('hidden'); dvTalk.open = null; dvTalk.turn++; if (state.activeView === 'messages') dvChatsDraw(); }
+    function dvTalkFit() { // keeps the writing box above the phone's keyboard
+      const p = document.getElementById('dvTalkPanel'), v = window.visualViewport; if (!p || !v || !dvTalk.open) return;
+      const small = innerWidth < 1024 && v.scale < 1.05, box = document.getElementById('dvTalkMsgs'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      p.style.top = small ? v.offsetTop + 'px' : ''; p.style.bottom = small ? 'auto' : ''; p.style.height = small ? v.height + 'px' : ''; if (low) box.scrollTop = box.scrollHeight;
+    }
+    const dvTalkChat = () => dvPeople.chats.find(c => c.id === (dvTalk.open || {}).chat);
+    function dvTalkHead() {
+      const c = dvTalkChat(), other = c ? c.kind === 'dm' && c.members.find(k => k !== dvPeople.me) : dvTalk.open.to, p = other && dvWho(other);
+      const names = c && c.kind === 'group' ? c.members.map(k => (dvWho(k) || {}).name).filter(Boolean).join(', ') : c && c.kind === 'all' ? 'Everybody in the company' : p ? p.title || p.role || (p.admin ? 'Administrator' : 'Staff') : '';
+      document.getElementById('dvTalkHead').innerHTML = `<button onclick="dvTalkClose()" aria-label="Back" class="w-11 h-11 rounded-full inline-flex items-center justify-center hover:bg-slate-100 shrink-0"><i data-lucide="chevron-left" class="w-6 h-6"></i></button><${p ? `button data-key="${escapeHtml(p.key)}" onclick="dvPersonCard(this.dataset.key)"` : 'div'} class="flex items-center gap-3 min-w-0 flex-1 text-left">${p ? dvFace(p, 'w-10 h-10 text-sm') : dvGroupIcon}<span class="min-w-0"><span class="block font-bold text-slate-900 truncate">${escapeHtml(c ? dvChatName(c) : p ? p.name : 'Conversation')}</span><span class="block text-sm text-slate-500 truncate">${escapeHtml(names)}</span></span></${p ? 'button' : 'div'}>`; dvIcons();
+    }
+    async function dvTalkLoad(first) {
+      const turn = first ? ++dvTalk.turn : dvTalk.turn, id = dvTalk.open.chat; if (!id) { dvTalk.loaded = true; dvTalkDraw(true); return; }
+      try {
+        const r = await dvApi('GET', '/_api/chat/msgs?c=' + encodeURIComponent(id)); if (turn !== dvTalk.turn || !dvTalk.open) return;
+        const all = new Map(dvTalk.msgs.map(m => [m.n, m])); r.msgs.forEach(m => all.set(m.n, m)); if (!dvTalk.loaded) dvTalk.more = r.more;
+        dvTalk.msgs = [...all.values()].sort((a, b) => a.n - b.n); dvTalk.loaded = true; dvTalk.error = '';
+      } catch (e) { if (turn !== dvTalk.turn) return; dvTalk.error = dvWhy(e); }
+      dvTalkHead(); dvTalkDraw(first); dvTalkSeen();
+    }
+    async function dvTalkSeen() {
+      const c = dvTalkChat(), last = dvTalk.msgs[dvTalk.msgs.length - 1]; if (!last || !c || !c.unread || document.hidden) return;
+      try { await dvApi('POST', '/_api/chat/read', { chat: c.id, n: last.n }); await dvPeopleLoad(); } catch { }
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && dvTalk.open) dvTalkSeen(); });
+    async function dvTalkOlder(btn) {
+      btn.disabled = true; const turn = dvTalk.turn, box = document.getElementById('dvTalkMsgs'), h = box.scrollHeight;
+      try { const r = await dvApi('GET', `/_api/chat/msgs?c=${encodeURIComponent(dvTalk.open.chat)}&before=${dvTalk.msgs[0].n}`); if (turn !== dvTalk.turn) return; dvTalk.msgs = [...r.msgs, ...dvTalk.msgs]; dvTalk.more = r.more; dvTalkDraw(); box.scrollTop = box.scrollHeight - h; } catch (e) { btn.disabled = false; showToast('Could not load more', dvWhy(e), 'amber'); }
+    }
+    const dvSize = n => n > 1e6 ? Math.round(n / 1e6) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+    const dvLinks = t => escapeHtml(t).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer" class="underline break-all">${u}</a>`);
+    function dvTalkFile(f) {
+      const u = escapeHtml(f.url);
+      if (f.type.startsWith('image/')) return `<a href="${u}" target="_blank" class="block"><img src="${u}" alt="Photo" loading="lazy" onload="dvTalkStick()" class="rounded-xl max-h-72 w-auto max-w-full bg-slate-200" /></a>`;
+      if (f.type.startsWith('video/')) return `<button data-url="${u}" onclick="dvPlay(this.dataset.url)" class="relative block rounded-xl overflow-hidden bg-slate-800 min-w-[180px] min-h-[110px]">${f.thumb ? `<img src="${escapeHtml(f.thumb)}" alt="" loading="lazy" onload="dvTalkStick()" class="max-h-72 w-auto max-w-full" />` : ''}<span class="absolute inset-0 flex items-center justify-center"><span class="w-14 h-14 rounded-full bg-black/60 text-white inline-flex items-center justify-center"><i data-lucide="play" class="w-7 h-7"></i></span></span><span class="absolute right-2 bottom-2 px-2 py-0.5 rounded bg-black/60 text-white text-xs">Video, ${dvSize(f.size)}</span></button>`;
+      return `<a href="${u}" target="_blank" class="flex items-center gap-2 underline"><i data-lucide="file-text" class="w-5 h-5"></i>PDF, ${dvSize(f.size)}</a>`;
+    }
+    let dvStick = true;
+    function dvTalkStick() { const b = document.getElementById('dvTalkMsgs'); if (dvStick && b) b.scrollTop = b.scrollHeight; }
+    function dvTalkDraw(bottom) {
+      const box = document.getElementById('dvTalkMsgs'); if (!box || !dvTalk.open) return;
+      dvStick = bottom || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      const c = dvTalkChat(), many = c && c.kind !== 'dm'; let day = '', from = '';
+      const rows = dvTalk.msgs.map(m => {
+        const mine = m.from === dvPeople.me, d = new Date(m.at * 1000).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }), top = d !== day, head = top || from !== m.from; day = d; from = m.from;
+        return (top ? `<div class="text-center text-xs font-semibold text-slate-500 py-3">${escapeHtml(d)}</div>` : '') + `<div class="flex gap-2 ${mine ? 'justify-end' : ''} ${head ? 'mt-3' : 'mt-1'}">${!mine && many ? head ? dvFace(dvWho(m.from) || { name: m.name }, 'w-8 h-8 text-xs') : '<span class="w-8 shrink-0"></span>' : ''}<div class="max-w-[80%] min-w-0">${!mine && many && head ? `<div class="text-xs font-semibold text-slate-600 mb-0.5 ml-1">${escapeHtml(m.name)}</div>` : ''}
+          <div class="px-3.5 py-2 rounded-2xl text-[15px] leading-snug space-y-2 ${m.gone ? 'border border-slate-200 text-slate-500 italic' : mine ? 'bg-blue-900 text-white' : 'bg-white border border-slate-200 text-slate-900'}">${m.gone ? 'Message deleted' : m.files.map(dvTalkFile).join('') + (m.text ? `<div class="whitespace-pre-wrap break-words">${dvLinks(m.text)}</div>` : '')}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5 px-1 ${mine ? 'text-right' : ''}">${dvClock(m.at)}${mine && !m.gone ? ` · <button data-id="${escapeHtml(m.id)}" onclick="dvTalkDelete(this.dataset.id)" class="dvSmall underline">Delete</button>` : ''}</div></div></div>`;
+      });
+      const waiting = dvTalk.out.filter(o => o.key === dvTalkKey()).map(o => `<div class="flex justify-end mt-2"><div class="max-w-[80%]"><div class="px-3.5 py-2 rounded-2xl bg-blue-900/70 text-white text-[15px] whitespace-pre-wrap break-words">${o.files.length ? `<div class="font-semibold">${o.files.length} ${o.files.length === 1 ? 'file' : 'files'}</div>` : ''}${escapeHtml(o.text)}</div><div class="text-xs text-right mt-0.5 px-1 ${o.error ? 'text-rose-700 font-semibold' : 'text-slate-500'}">${o.error ? `${escapeHtml(o.error)} <button data-id="${o.id}" onclick="dvTalkRetry(this.dataset.id)" class="underline">Try again</button>` : `<span data-out="${o.id}">Sending…</span>`}</div></div></div>`);
+      box.innerHTML = (dvTalk.more ? `<div class="text-center"><button onclick="dvTalkOlder(this)" class="px-4 py-2 text-sm font-semibold text-blue-700">Show older messages</button></div>` : '') + rows.join('') + waiting.join('') || `<p class="text-sm text-slate-500 text-center py-10">${escapeHtml(dvTalk.error || (dvTalk.loaded ? 'No messages yet. Say hello.' : 'Loading…'))}</p>`;
+      dvIcons(); dvTalkStick();
+    }
+    function dvTalkGrow() { const t = document.getElementById('dvTalkText'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight + 2) + 'px'; document.getElementById('dvTalkGo').disabled = !t.value.trim() && !dvTalk.files.length; }
+    function dvTalkAdd(input) {
+      const got = [...input.files]; input.value = '';
+      for (const f of got) {
+        const video = f.type.startsWith('video/');
+        if (dvTalk.files.length >= 10) { showToast('Up to 10 at a time', 'Send these first, then add more.', 'amber'); break; }
+        if (f.size > (video ? 200 : 60) * 1048576) { showToast('That file is too big', video ? 'Videos can be up to 200 MB, about 2 minutes. Send a shorter one.' : 'Files can be up to 60 MB.', 'amber'); continue; }
+        dvTalk.files.push({ f, video, preview: URL.createObjectURL(f) });
+      }
+      dvTalkFilesDraw(); dvTalkGrow();
+    }
+    function dvTalkFilesDraw() {
+      const box = document.getElementById('dvTalkFiles'); box.classList.toggle('hidden', !dvTalk.files.length);
+      box.innerHTML = dvTalk.files.map((x, i) => `<div class="relative shrink-0">${x.f.type.startsWith('image/') ? `<img src="${x.preview}" alt="" class="w-20 h-20 rounded-xl object-cover bg-slate-200" />` : `<span class="w-20 h-20 rounded-xl bg-slate-800 text-white text-xs flex flex-col items-center justify-center gap-1"><i data-lucide="${x.video ? 'video' : 'file-text'}" class="w-6 h-6"></i>${dvSize(x.f.size)}</span>`}<button aria-label="Remove" onclick="URL.revokeObjectURL(dvTalk.files.splice(${i},1)[0].preview);dvTalkFilesDraw();dvTalkGrow()" class="dvSmall absolute -top-1.5 -right-1.5 w-7 h-7 rounded-full bg-slate-900 text-white font-bold">×</button></div>`).join(''); dvIcons();
+    }
+    function dvStill(url) { // one picture from a video, shown before it is played
+      return new Promise(done => {
+        const v = document.createElement('video'), end = x => { clearTimeout(t); v.removeAttribute('src'); v.load(); done(x); }, t = setTimeout(() => end(null), 6000);
+        v.muted = true; v.playsInline = true; v.preload = 'auto'; v.onerror = () => end(null); v.onloadeddata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); };
+        v.onseeked = () => { try { const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = v.videoWidth * k; c.height = v.videoHeight * k; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); c.toBlob(end, 'image/jpeg', 0.8); } catch { end(null); } };
+        v.src = url;
+      });
+    }
+    function dvTalkSend() {
+      const t = document.getElementById('dvTalkText'), text = t.value.trim(); if (!text && !dvTalk.files.length) return;
+      const o = { id: dvId('c'), key: dvTalkKey(), open: { ...dvTalk.open }, text, files: dvTalk.files }; dvTalk.files = []; t.value = ''; dvTalk.drafts[o.key] = ''; dvTalk.out.push(o);
+      dvTalkFilesDraw(); dvTalkGrow(); dvTalkDraw(true); if (matchMedia('(pointer: fine)').matches) t.focus(); dvTalkGoOut(o);
+    }
+    function dvTalkRetry(id) { const o = dvTalk.out.find(x => x.id === id); if (o) { o.error = ''; dvTalkDraw(); dvTalkGoOut(o); } }
+    async function dvTalkGoOut(o) {
+      const say = t => { const e = document.querySelector(`[data-out="${o.id}"]`); if (e) e.textContent = t; };
+      try {
+        for (const [i, x] of o.files.entries()) {
+          if (x.done) continue; const which = o.files.length > 1 ? ` ${i + 1} of ${o.files.length}` : '';
+          let blob = x.f; if (x.f.type.startsWith('image/') && x.f.type !== 'image/gif') try { blob = await dvShrink(x.f); } catch { }
+          if (x.video && x.thumb === undefined) { const s = await dvStill(x.preview); x.thumb = s ? (await dvUpload(s)).url : ''; }
+          x.done = (await dvUpload(blob, p => say(`Sending${which}… ${Math.round(p * 100)}%`))).url;
+        }
+        const r = await dvApi('POST', '/_api/chat/send', { id: o.id, ...o.open, text: o.text, files: o.files.map(x => ({ url: x.done, ...(x.thumb ? { thumb: x.thumb } : {}) })) });
+        dvTalk.out = dvTalk.out.filter(x => x !== o); o.files.forEach(x => URL.revokeObjectURL(x.preview));
+        if (dvTalkKey() === o.key) { dvTalk.open = { chat: r.chat }; if (!dvTalk.msgs.some(m => m.n === r.msg.n)) dvTalk.msgs.push(r.msg); dvTalkDraw(true); }
+        await dvPeopleLoad(); if (dvTalk.open) dvTalkHead();
+      } catch (e) { o.error = e.refused ? e.message + '.' : 'Not sent.'; if (dvTalk.open) dvTalkDraw(); }
+    }
+    addEventListener('beforeunload', e => { if (dvTalk.out.length) e.preventDefault(); });
+    function dvTalkDelete(id) { showAppConfirm('Delete this message?', 'It disappears for everybody in the conversation.', async () => { try { await dvApi('POST', '/_api/chat/delete', { id }); await dvTalkLoad(); } catch (e) { showToast('Not deleted', dvWhy(e), 'amber'); } }, 'Delete'); }
+    async function dvPlay(url) {
+      const d = document.createElement('dialog'); d.className = 'bg-black text-white p-0 rounded-xl w-[min(96vw,900px)] max-h-[94vh]'; d.style.margin = 'auto';
+      d.innerHTML = `<div class="flex items-center justify-between gap-2 p-2"><span data-say class="px-2 text-sm">Loading video…</span><span class="flex gap-2"><a data-save class="hidden px-3 py-2 rounded-lg bg-white/15 text-sm font-semibold" download="DV Facility video.mp4">Save</a><button data-shut class="px-3 py-2 rounded-lg bg-white/15 text-sm font-semibold">Close</button></span></div><div data-spot></div>`;
+      let link = '', shut = false; const say = d.querySelector('[data-say]'); d.querySelector('[data-shut]').onclick = () => d.close(); d.onclose = () => { shut = true; d.remove(); if (link) URL.revokeObjectURL(link); }; document.body.append(d); d.showModal();
+      try {
+        const r = await (window.dvHosted ? dvFetch(url) : fetch(url)); if (!r.ok) throw new Error('status'); const all = +r.headers.get('Content-Length') || 0, rd = r.body.getReader(), parts = []; let n = 0;
+        for (;;) { const { done, value } = await rd.read(); if (done) break; if (shut) { rd.cancel(); return; } parts.push(value); n += value.length; if (all) say.textContent = `Loading video… ${Math.round(n / all * 100)}%`; }
+        link = URL.createObjectURL(new Blob(parts, { type: r.headers.get('Content-Type') || 'video/mp4' })); const v = document.createElement('video'); Object.assign(v, { controls: true, autoplay: true, playsInline: true }); v.style.cssText = 'width:100%;max-height:78vh;display:block'; v.onerror = () => { say.textContent = 'This device cannot play this kind of video. Tap Save to keep it.'; }; v.src = link;
+        d.querySelector('[data-spot]').append(v); say.textContent = ''; const s = d.querySelector('[data-save]'); s.href = link; s.classList.remove('hidden');
+      } catch { say.textContent = 'The video could not be loaded. Check your signal and try again.'; }
+    }
+
+    // ---- profiles ----
+    const dvProf = { d: null, busy: false };
+    function dvPersonCard(key) {
+      const p = dvWho(key); if (!p) return; const call = (n, label) => { const t = dvDial(n); return t ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><span class="block text-sm text-slate-500">${label}</span><span class="block font-semibold">${escapeHtml(n)}</span></span><span class="flex gap-2"><a href="tel:${t}" class="${dvPlain}">Call</a><a href="${dvSmsLink(t, '')}" class="${dvPlain}">Text</a></span></div>` : ''; };
+      dvSheet('dvPerson', p.name, `<div class="flex flex-col items-center gap-2">${dvFace(p, 'w-28 h-28 text-3xl')}<div class="text-sm text-slate-600">${escapeHtml(p.title || p.role || (p.admin ? 'Administrator' : 'Staff'))}</div></div>${p.about ? `<p class="text-sm text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(p.about)}</p>` : ''}${call(p.phone, 'Phone')}${p.emergencyPhone || p.emergencyName ? call(p.emergencyPhone, 'Emergency contact: ' + escapeHtml(p.emergencyName || '')) || `<div class="text-sm">Emergency contact: ${escapeHtml(p.emergencyName)}</div>` : ''}`);
+    }
+    async function renderProfile(el) {
+      if (!dvProf.d) {
+        el.innerHTML = '<p class="text-sm text-slate-500 text-center py-10">Loading…</p>';
+        try { dvProf.d = await dvApi('GET', '/_api/profile'); } catch (e) { if (state.activeView === 'profile') el.innerHTML = `<p class="text-sm text-slate-500 text-center py-10">${escapeHtml(dvWhy(e))}</p>`; return; }
+        if (state.activeView !== 'profile') return;
+      }
+      const d = dvProf.d, f = (k, label, max, hint = '', type = 'text') => `<label class="block text-sm font-semibold text-slate-700">${label}<input type="${type}" maxlength="${max}" value="${escapeHtml(d[k] || '')}" oninput="dvProf.d.${k}=this.value" placeholder="${hint}" class="${dvField}" /></label>`;
+      el.innerHTML = `<div class="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-5 space-y-5"><div class="flex flex-col items-center gap-3">${dvFace(d, 'w-32 h-32 text-4xl')}<div class="text-center"><div class="text-xl font-bold text-slate-900">${escapeHtml(d.name)}</div><div class="text-sm text-slate-500">${d.admin ? 'Administrator' : 'Staff'}</div></div>
+        <div class="flex gap-2"><label class="${dvPlain} cursor-pointer"><i data-lucide="camera" class="w-4 h-4"></i>${d.photo ? 'Change picture' : 'Add picture'}<input type="file" accept="image/*" class="sr-only" onchange="dvProfPic(this)" /></label>${d.photo ? `<button onclick="dvProf.d.photo='';dvProfSave()" class="${dvPlain}">Remove</button>` : ''}</div></div>
+        ${f('title', 'Job title', 60, 'e.g. Plumber')}${f('phone', 'Phone', 40, 'e.g. 780-555-0100', 'tel')}<label class="block text-sm font-semibold text-slate-700">About me<textarea rows="3" maxlength="400" oninput="dvProf.d.about=this.value" placeholder="Skills, tickets, languages" class="${dvField}">${escapeHtml(d.about || '')}</textarea></label>
+        <p class="text-sm text-slate-500">Everyone in the company can see the details above.</p><div class="pt-4 border-t border-slate-200 space-y-4"><h3 class="font-bold text-slate-900">Emergency contact</h3><p class="text-sm text-slate-500">Only you and the administrators can see this.</p>${f('emergencyName', 'Name', 80)}${f('emergencyPhone', 'Phone', 40, '', 'tel')}</div>
+        <button id="dvProfGo" onclick="dvProfSave()" class="${dvMain} w-full">Save profile</button></div>`; dvIcons();
+    }
+    async function dvProfPic(input) {
+      const f = input.files[0]; if (!f) return; showToast('Adding your picture', 'One moment…');
+      try { dvProf.d.photo = (await dvUpload(await dvShrink(f, true))).url; await dvProfSave(); } catch (e) { showToast('Picture not added', e.refused || e.message === 'offline' ? dvWhy(e) : 'That picture could not be read. Try another one.', 'amber'); }
+    }
+    async function dvProfSave() {
+      const b = document.getElementById('dvProfGo'); if (b) b.disabled = true;
+      try { dvProf.d = await dvApi('POST', '/_api/profile', dvProf.d); showToast('Profile saved', 'Your details are up to date.', 'green'); await dvPeopleLoad(); if (state.activeView === 'profile') renderProfile(document.getElementById('mainContent')); } catch (e) { showToast('Profile not saved', dvWhy(e), 'amber'); } finally { const x = document.getElementById('dvProfGo'); if (x) x.disabled = false; }
+    }
+    // ---------- Receipts and AI estimates ----------
+    const dvCats = ['Materials', 'Tools', 'Fuel', 'Vehicle', 'Equipment rental', 'Meals', 'Office', 'Subcontractor', 'Permits and fees', 'Other'];
+    const dvCash = v => (Number(v) || 0).toLocaleString('en-CA', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' });
+    const dvAiOff = () => state.role === 'admin' ? 'The AI is not switched on yet. Ask Claude how to add the key.' : 'The AI is not switched on yet.';
+    async function dvAskAi(kind, files, text, still) {
+      const id = dvId('a'); await dvApi('POST', '/_api/ai', { id, kind, files: files.map(url => ({ url })), text });
+      for (const end = Date.now() + 200000; Date.now() < end;) {
+        await new Promise(r => setTimeout(r, 1200)); if (!still()) return null; let r;
+        try { r = await dvApi('GET', '/_api/ai?id=' + id); } catch (e) { if (e.refused) throw e; continue; }
+        if (r.state === 'done') return r.result; if (r.state === 'failed') { const e = new Error(r.message.replace(/\.$/, '')); e.refused = true; throw e; }
+      }
+      const e = new Error('The AI is taking too long. Try again in a few minutes'); e.refused = true; throw e;
+    }
+    const dvMine = () => (state.expenses || []).filter(x => state.role === 'admin' || x.by === dvMe.name);
+    let dvMonth = '', dvRc = null;
+    function renderReceipts(el) {
+      const all = dvMine(), months = [...new Set(all.map(x => String(x.date || '').slice(0, 7)).filter(m => /^\d{4}-\d\d$/.test(m)))].sort().reverse(); if (dvMonth && !months.includes(dvMonth)) dvMonth = '';
+      const list = all.filter(x => !dvMonth || String(x.date).startsWith(dvMonth)).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+      const sum = k => list.reduce((s, x) => s + (Number(x[k]) || 0), 0), cats = Object.entries(list.reduce((o, x) => { o[x.category || 'Other'] = (o[x.category || 'Other'] || 0) + (Number(x.total) || 0); return o; }, {})).sort((a, b) => b[1] - a[1]), top = Math.max(1, ...cats.map(c => c[1]));
+      el.innerHTML = `<div class="max-w-3xl mx-auto space-y-4"><div class="flex flex-wrap gap-2"><label class="${dvMain} cursor-pointer w-full sm:w-auto"><i data-lucide="scan-line" class="w-5 h-5"></i>Scan a receipt<input type="file" accept="image/*" capture="environment" class="sr-only" onchange="dvScan(this)" /></label><label class="${dvPlain} cursor-pointer flex-1 sm:flex-none">Choose a file<input type="file" accept="image/*,application/pdf" multiple class="sr-only" onchange="dvScan(this)" /></label><button onclick="dvReceiptOpen({})" class="${dvPlain} flex-1 sm:flex-none">Type it in</button></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4"><div class="flex flex-wrap items-end justify-between gap-3"><div><div class="text-sm text-slate-500">${dvMonth ? 'Spent this month' : 'Spent in total'}</div><div class="text-3xl font-bold text-slate-900 tabular-nums">${dvCash(sum('total'))}</div><div class="text-sm text-slate-500">${list.length} ${list.length === 1 ? 'receipt' : 'receipts'}, including ${dvCash(sum('tax'))} GST</div></div><select aria-label="Month" onchange="dvMonth=this.value;render()" class="px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold"><option value="">All months</option>${months.map(m => `<option value="${m}" ${m === dvMonth ? 'selected' : ''}>${new Date(m + '-15').toLocaleDateString([], { month: 'long', year: 'numeric' })}</option>`).join('')}</select></div>
+        ${cats.length ? `<div class="space-y-2">${cats.map(([c, v]) => `<div class="text-sm"><div class="flex justify-between"><span class="text-slate-700">${escapeHtml(c)}</span><span class="font-semibold tabular-nums">${dvCash(v)}</span></div><div class="h-2 rounded-full bg-slate-100 mt-1"><div class="h-2 rounded-full bg-blue-900" style="width:${Math.max(1, v / top * 100)}%"></div></div></div>`).join('')}</div><button onclick="dvReceiptsCSV()" class="${dvPlain}"><i data-lucide="download" class="w-4 h-4"></i>Spreadsheet for Excel</button>` : ''}</div>
+        ${list.length ? `<div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">${list.map(x => `<button data-id="${escapeHtml(x.id)}" onclick="dvReceiptOpen(state.expenses.find(e=>e.id===this.dataset.id))" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50">${/^\/_blob\/\w+$/.test(x.receiptUrl || '') && !x.pdf ? `<img src="${x.receiptUrl}" alt="" loading="lazy" class="w-12 h-12 rounded-lg object-cover bg-slate-100 shrink-0" />` : '<span class="w-12 h-12 rounded-lg bg-slate-100 text-slate-500 inline-flex items-center justify-center shrink-0"><i data-lucide="receipt" class="w-5 h-5"></i></span>'}<span class="min-w-0 flex-1"><span class="block font-semibold text-slate-900 truncate">${escapeHtml(x.title || 'Receipt')}</span><span class="block text-sm text-slate-500 truncate">${escapeHtml([x.date, x.category, x.woNumber, state.role === 'admin' ? x.by : ''].filter(Boolean).join(' · '))}</span></span><span class="font-bold tabular-nums">${dvCash(x.total)}</span></button>`).join('')}</div>` : '<p class="text-sm text-slate-500 text-center py-8">No receipts yet. Take a picture of one to start.</p>'}</div>`; dvIcons();
+    }
+    function dvReceiptsCSV() { const list = dvMine().filter(x => !dvMonth || String(x.date).startsWith(dvMonth)); downloadCSVRows(`receipts-${dvMonth || 'all'}.csv`, [['Date', 'Store', 'Category', 'Before tax', 'GST', 'Total', 'Work order', 'Person', 'Notes'], ...list.map(x => [x.date, x.title, x.category, x.subtotal ?? '', x.tax ?? '', x.total ?? '', x.woNumber || '', x.by || '', x.notes || ''])]); }
+    async function dvScan(input, woId) {
+      const files = [...input.files].slice(0, 4); input.value = ''; if (!files.length) return;
+      dvReceiptOpen({ woId: woId || '' }, true); const rc = dvRc, still = () => dvRc === rc && !document.getElementById('dvReceipt').classList.contains('hidden');
+      const say = (t, tone) => { rc.say = t; rc.tone = tone; if (still()) dvReceiptSay(); };
+      try {
+        const urls = []; for (const f of files) { const pdf = f.type === 'application/pdf'; let b = f; if (!pdf) b = await dvShrink(f); const up = await dvUpload(b, p => say(`Sending… ${Math.round(p * 100)}%`)); urls.push(up.url); if (urls.length === 1) { rc.d.receiptUrl = up.url; rc.d.pdf = pdf; } }
+        if (urls.length > 1) rc.d.morePages = urls.slice(1).map((u, i) => ({ id: 'pg' + i, receiptUrl: u })); rc.busy = false;
+        if (still()) dvReceiptPic(); if (!dvPeople.loaded) await dvPeopleLoad(); if (!dvPeople.ai) { say(dvAiOff() + ' The picture is saved, so please type in the amounts.', 'amber'); return; }
+        say('Reading the receipt… this takes a few seconds.'); const r = await dvAskAi('receipt', urls, '', still); if (!r) return;
+        const d = rc.d, put = (k, v) => { if (v !== null && v !== '' && !rc.touched.has(k)) d[k] = v; };
+        put('title', r.store); put('date', r.date); put('subtotal', r.subtotal); put('tax', r.tax); put('total', r.total); put('category', r.category); d.items = r.items;
+        rc.say = r.check ? 'Please check: ' + r.check : 'Filled in by AI. Please check the amounts before saving.'; rc.tone = r.check ? 'amber' : 'green'; dvReceiptDraw();
+      } catch (e) { rc.busy = false; say(e.message === 'offline' ? 'The picture could not be sent. Check your signal, close this and scan again.' : e.refused ? e.message + '.' : 'That picture could not be read. Try again, or type it in.', 'amber'); }
+    }
+    function dvReceiptOpen(x, scanning) {
+      dvRc = { d: { date: todayISO(), category: 'Materials', ...JSON.parse(JSON.stringify(x)) }, isNew: !x.id, touched: new Set(), busy: !!scanning, say: scanning ? 'Sending…' : '', addPart: !!x.woId && !x.id }; dvReceiptDraw();
+    }
+    const dvRcJobs = () => visibleWorkOrders().filter(w => state.role === 'admin' || !['Awaiting approval', 'Completed', 'Cancelled'].includes(w.status) || w.id === (dvRc && dvRc.d.woId));
+    function dvReceiptDraw() {
+      const { d, isNew } = dvRc, num = (k, label) => `<label class="block text-sm font-semibold text-slate-700">${label}<input id="dvRc_${k}" inputmode="decimal" value="${d[k] ?? ''}" oninput="dvRcSet('${k}',this.value)" placeholder="0.00" class="${dvField} tabular-nums" /></label>`;
+      dvSheet('dvReceipt', isNew ? 'New receipt' : 'Receipt', `<div id="dvRcSay" role="status"></div><div id="dvRcPic"></div>
+        <label class="block text-sm font-semibold text-slate-700">Store<input id="dvRc_title" maxlength="120" value="${escapeHtml(d.title || '')}" oninput="dvRcSet('title',this.value)" class="${dvField}" /></label>
+        <div class="grid grid-cols-2 gap-3"><label class="block text-sm font-semibold text-slate-700">Date<input type="date" value="${escapeHtml(d.date || '')}" oninput="dvRcSet('date',this.value)" class="${dvField}" /></label><label class="block text-sm font-semibold text-slate-700">Category<select onchange="dvRcSet('category',this.value)" class="${dvField}">${dvCats.map(c => `<option ${c === d.category ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
+        <div class="grid grid-cols-3 gap-3">${num('subtotal', 'Before tax')}${num('tax', 'GST')}${num('total', 'Total')}</div>
+        ${(d.items || []).length ? `<details class="rounded-xl border border-slate-200 p-3"><summary class="text-sm font-semibold cursor-pointer">${d.items.length} ${d.items.length === 1 ? 'item' : 'items'}</summary><div class="mt-2 divide-y divide-slate-100 text-sm">${d.items.map(i => `<div class="flex justify-between gap-3 py-1.5"><span class="min-w-0 break-words">${escapeHtml(i.name)}${Number(i.qty) > 1 ? ' × ' + Number(i.qty) : ''}</span><span class="tabular-nums shrink-0">${dvCash(i.amount)}</span></div>`).join('')}</div></details>` : ''}
+        <label class="block text-sm font-semibold text-slate-700">For which job? (optional)<select onchange="dvRc.d.woId=this.value;dvRcPart()" class="${dvField}"><option value="">Not for a job</option>${dvRcJobs().map(w => `<option value="${escapeHtml(w.id)}" ${w.id === d.woId ? 'selected' : ''}>${escapeHtml(w.number + ': ' + w.title)}</option>`).join('')}</select></label><div id="dvRcPart"></div>
+        <label class="block text-sm font-semibold text-slate-700">Notes<input maxlength="300" value="${escapeHtml(d.notes || '')}" oninput="dvRc.d.notes=this.value" class="${dvField}" /></label>
+        <div class="flex gap-2"><button id="dvRcSave" onclick="dvReceiptSave()" class="${dvMain} flex-1">Save receipt</button>${isNew ? '' : `<button onclick="dvReceiptDelete()" class="${dvBtn} border border-rose-200 text-rose-700">Delete</button>`}</div>`);
+      dvReceiptSay(); dvReceiptPic(); dvRcPart();
+    }
+    function dvRcSet(k, v) { dvRc.touched.add(k); dvRc.d[k] = ['subtotal', 'tax', 'total'].includes(k) ? (v.trim() === '' ? null : v) : v; if (dvRc.addPart) dvRcPart(); }
+    function dvReceiptSay() { const e = document.getElementById('dvRcSay'), b = document.getElementById('dvRcSave'); if (!e) return; e.className = dvRc.say ? 'p-3 rounded-xl text-sm font-medium ' + ({ amber: 'bg-amber-50 text-amber-950 border border-amber-200', green: 'bg-emerald-50 text-emerald-900 border border-emerald-200' }[dvRc.tone] || 'bg-blue-50 text-blue-900 border border-blue-200') : 'hidden'; e.textContent = dvRc.say; b.disabled = dvRc.busy; }
+    function dvReceiptPic() { const e = document.getElementById('dvRcPic'), d = dvRc.d; if (!e) return; const one = (u, pdf) => /^\/_blob\/\w+$/.test(u || '') ? `<a href="${u}" target="_blank" class="shrink-0">${pdf ? '<span class="underline font-semibold text-sm">Open the PDF</span>' : `<img src="${u}" alt="Receipt" class="h-32 w-auto rounded-xl border border-slate-200" />`}</a>` : ''; e.className = 'flex gap-2 overflow-x-auto'; e.innerHTML = one(d.receiptUrl, d.pdf) + (d.morePages || []).map(p => one(p.receiptUrl)).join(''); }
+    const dvNum = v => { if (v === null || v === undefined || v === '') return null; const n = Number(String(v).replace(/[$,\s]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+    function dvRcPart() {
+      const e = document.getElementById('dvRcPart'), d = dvRc.d; if (!e) return; if (!d.woId || !dvRc.isNew) { e.innerHTML = ''; return; }
+      const cost = dvRcCost(d); e.innerHTML = `<label class="flex items-start gap-3 text-sm"><input type="checkbox" class="w-5 h-5 mt-0.5" ${dvRc.addPart ? 'checked' : ''} onchange="dvRc.addPart=this.checked" /><span>Also add it to the job's parts${Number.isFinite(cost) && cost ? `, at ${dvCash(cost)} before tax` : ''}</span></label>`;
+    }
+    const dvRcCost = d => dvNum(d.subtotal) ?? ((dvNum(d.total) || 0) - (dvNum(d.tax) || 0));
+    function dvReceiptSave() {
+      const d = dvRc.d, m = Object.fromEntries(['subtotal', 'tax', 'total'].map(k => [k, dvNum(d[k])]));
+      if (Object.values(m).some(Number.isNaN)) { showToast('Check the amounts', 'Use numbers only, such as 24.50.', 'amber'); return; }
+      if (m.total === null && m.subtotal !== null) m.total = Math.round((m.subtotal + (m.tax || 0)) * 100) / 100;
+      if (m.total === null) { showToast('Add the total', 'The total amount is needed.', 'amber'); return; } if (!d.date) { showToast('Add the date', 'Choose the date on the receipt.', 'amber'); return; }
+      const wo = state.workOrders.find(w => w.id === d.woId), rec = { ...d, ...m, title: (d.title || '').trim() || 'Receipt', woNumber: wo ? wo.number : d.woId ? d.woNumber || '' : '' };
+      if (dvRc.isNew) { Object.assign(rec, { id: dvId('ex'), by: dvMe.name }); state.expenses.unshift(rec); if (wo && dvRc.addPart) (wo.parts = wo.parts || []).push({ id: dvId('pt'), name: rec.title + ' (receipt)', cost: Math.round(dvRcCost(rec) * 100) / 100, receiptUrl: rec.receiptUrl || '' }); }
+      else { const i = state.expenses.findIndex(x => x.id === rec.id); if (i >= 0) state.expenses[i] = rec; else state.expenses.unshift(rec); }
+      dvSheetClose('dvReceipt'); persistState(); render(); if (wo && activeDetailId === wo.id && !document.getElementById('woDetailModal').classList.contains('hidden')) openWODetail(wo.id); showToast('Receipt saved', `${rec.title}, ${dvCash(rec.total)}`, 'green');
+    }
+    function dvReceiptDelete() { const id = dvRc.d.id; showAppConfirm('Delete this receipt?', 'It is removed from the app. Parts already added to a job stay there.', () => { state.expenses = state.expenses.filter(x => x.id !== id); dvSheetClose('dvReceipt'); persistState(); render(); }, 'Delete'); }
+
+    // ---- estimate from photos (administrators) ----
+    const dvEst = { photos: [], text: '', client: '', location: '', contact: {}, busy: false, say: '', r: null, turn: 0 };
+    function renderEstimate(el) {
+      const r = dvEst.r, sum = r ? r.items.reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.rate) || 0), 0) : 0;
+      el.innerHTML = `<div class="max-w-3xl mx-auto space-y-4"><div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4"><p class="text-sm text-slate-600">Add photos of the job and say what is needed. The AI drafts the labour, materials and price for you to check.</p>
+        <div class="flex flex-wrap gap-2">${dvEst.photos.map((u, i) => `<div class="relative"><img src="${escapeHtml(u)}" alt="Job photo" class="w-24 h-24 rounded-xl object-cover bg-slate-100" /><button aria-label="Remove photo" onclick="dvEst.photos.splice(${i},1);render()" class="dvSmall absolute -top-1.5 -right-1.5 w-7 h-7 rounded-full bg-slate-900 text-white font-bold">×</button></div>`).join('')}${dvEst.photos.length < 8 ? `<label class="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 text-slate-600 text-sm font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer"><i data-lucide="camera" class="w-6 h-6"></i>Add photo<input type="file" accept="image/*" multiple class="sr-only" onchange="dvEstAdd(this)" /></label>` : ''}</div>
+        <label class="block text-sm font-semibold text-slate-700">What needs doing?<textarea rows="4" maxlength="4000" oninput="dvEst.text=this.value" placeholder="e.g. Replace the water-damaged drywall, about 4 by 8 feet, then prime and paint the whole wall." class="${dvField}">${escapeHtml(dvEst.text)}</textarea></label>
+        <button onclick="dvEstGo()" ${dvEst.busy ? 'disabled' : ''} class="${dvMain} w-full"><i data-lucide="calculator" class="w-5 h-5"></i>${dvEst.busy ? 'Working…' : r ? 'Make a new estimate' : 'Make an estimate'}</button><p id="dvEstSay" role="status" class="text-sm font-medium text-slate-700 ${dvEst.say ? '' : 'hidden'}">${escapeHtml(dvEst.say)}</p></div>
+        ${r ? `<div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4"><div><h2 class="text-lg font-bold text-slate-900">${escapeHtml(r.title)}</h2><p class="text-sm text-slate-700 mt-1">${escapeHtml(r.scope)}</p></div><div class="rounded-xl bg-slate-50 border border-slate-200 p-4"><div class="text-sm text-slate-500">Before GST</div><div class="text-3xl font-bold tabular-nums">${dvCash(sum)}</div><div class="text-sm text-slate-600">Likely between ${dvCash(r.low)} and ${dvCash(r.high)}</div></div>
+          <div class="divide-y divide-slate-100 text-sm">${r.items.map(i => `<div class="flex justify-between gap-3 py-2"><span class="min-w-0"><span class="block font-medium text-slate-900 break-words">${escapeHtml(i.desc)}</span><span class="block text-slate-500">${escapeHtml(i.kind)}, ${Number(i.qty)} ${escapeHtml(i.unit)}${i.unit === 'hour' && Number(i.qty) !== 1 ? 's' : ''} at ${dvCash(i.rate)}</span></span><span class="font-semibold tabular-nums shrink-0">${dvCash(i.qty * i.rate)}</span></div>`).join('')}</div>
+          ${[['Check on site first', r.check], ['Taken for granted', r.assumptions]].filter(x => x[1].length).map(([t, l]) => `<div><h3 class="font-bold text-sm">${t}</h3><ul class="list-disc pl-5 text-sm text-slate-700 space-y-1 mt-1">${l.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>`).join('')}
+          <p class="text-sm text-amber-950 bg-amber-50 border border-amber-200 rounded-xl p-3">This is an AI guess, not a quote. Check sizes and prices before a client sees it.</p><button onclick="dvEstQuote()" class="${dvMain} w-full">Turn into a draft quotation</button></div>` : ''}</div>`; dvIcons();
+    }
+    function dvEstFrom(id) {
+      const wo = state.workOrders.find(w => w.id === id); if (!wo) return;
+      Object.assign(dvEst, { photos: (wo.photos || []).map(p => p.dataUrl).filter(u => /^\/_blob\/\w+$/.test(u || '')).slice(0, 8), text: [wo.service, wo.title, wo.description].filter(Boolean).join('. '), client: wo.client, location: wo.location, contact: { contactName: wo.contactName || '', contactPhone: wo.contactPhone || '', contactEmail: wo.contactEmail || '' }, service: wo.service, r: null, say: '', busy: false }); dvEst.turn++;
+      closeWODetail(); navigate('estimate');
+    }
+    const dvEstShow = () => { if (state.activeView === 'estimate') renderEstimate(document.getElementById('mainContent')); };
+    async function dvEstAdd(input) {
+      const files = [...input.files].slice(0, 8 - dvEst.photos.length); input.value = ''; dvEst.say = 'Adding photos…'; dvEstShow();
+      try { for (const f of files) dvEst.photos.push((await dvUpload(await dvShrink(f))).url); dvEst.say = ''; } catch (e) { dvEst.say = e.refused || e.message === 'offline' ? dvWhy(e) : 'One photo could not be read. Try another.'; } dvEstShow();
+    }
+    async function dvEstGo() {
+      if (!dvEst.photos.length && !dvEst.text.trim()) { showToast('Add a photo or a few words', 'The AI needs something to go on.', 'amber'); return; } if (!dvPeople.loaded) await dvPeopleLoad(); if (!dvPeople.ai) { dvEst.say = dvAiOff(); dvEstShow(); return; }
+      const turn = ++dvEst.turn; Object.assign(dvEst, { busy: true, say: 'Working out the job. This can take up to a minute.' }); dvEstShow();
+      try { const r = await dvAskAi('estimate', dvEst.photos, dvEst.text, () => dvEst.turn === turn); if (!r) return; dvEst.r = r; dvEst.say = ''; } catch (e) { if (dvEst.turn !== turn) return; dvEst.say = dvWhy(e); } dvEst.busy = false; dvEstShow();
+    }
+    function dvEstQuote() {
+      const r = dvEst.r, id = 'qt-' + Date.now(), stamp = nowStamp(), used = new Set(state.quotations.map(q => q.number)); let number; do number = 'QT-' + todayISO().slice(0, 4) + '-' + Math.floor(100 + Math.random() * (used.size > 500 ? 99899 : 899)); while (used.has(number));
+      state.quotations.unshift({ id, preparedBy: dvMe.name, convertedWoNumber: '', number, date: todayISO(), client: dvEst.client || '', service: dvEst.service || r.title, status: 'Draft', assignedTo: '', location: dvEst.location || '', contactName: '', contactPhone: '', contactEmail: '', ...dvEst.contact, includeGst: true, items: r.items.map(i => ({ desc: i.desc + (i.unit === 'each' || i.unit === 'lot' ? '' : ` (per ${i.unit})`), qty: i.qty, rate: i.rate })), supplyCost: 0, supplyNotes: '', staffEstLabourHrs: 0, staffLabourPrice: 0, staffLabourNotes: '', materialsMarkup: 15, adminLabourRate: 125,
+        photos: dvEst.photos.map((u, i) => ({ id: 'qp-' + Date.now() + '-' + i, label: 'Walkthrough', caption: '', timestamp: stamp, dataUrl: u })), checkInAt: stamp, checkInBy: dvMe.name, notes: r.scope, internalNotes: ['AI estimate, check before sending.', ...r.check.map(x => 'Check: ' + x), ...r.assumptions.map(x => 'Assumed: ' + x)].join('\n') });
+      Object.assign(dvEst, { photos: [], text: '', client: '', location: '', contact: {}, service: '', r: null, say: '' }); persistState(); navigate('quotations'); openQuoteModal(id); showToast('Draft quotation made', 'Check it, then save.', 'green');
+    }
+    // ---- send photos or videos to a client: the phone's own share screen puts them in a text ----
+    let dvShareList = [];
+    function dvSharePick(input) {
+      dvShareList = [...input.files]; input.value = ''; const e = document.getElementById('dvShareGo'); if (!e || !dvShareList.length) return;
+      const can = navigator.canShare && navigator.canShare({ files: dvShareList }); e.innerHTML = can ? `<button onclick="dvShareNow()" class="${dvMain} w-full">Share ${dvShareList.length} ${dvShareList.length === 1 ? 'file' : 'files'}</button><p class="text-sm text-slate-500 mt-2">Choose Messages, then pick the client.</p>` : '<p class="text-sm text-slate-500">This device cannot share files from here. Open the app on your phone.</p>';
+    }
+    async function dvShareNow() { try { await navigator.share({ files: dvShareList, text: document.getElementById('contactMsgText').value.trim() }); } catch (e) { if (e.name !== 'AbortError') showToast('Could not share', 'Try fewer or smaller files.', 'amber'); } }
     function renderVendors(el) {
       el.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">

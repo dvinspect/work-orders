@@ -2,7 +2,7 @@
    Every work order, quote, client and so on is its own record, so two people can work at once. */
 'use strict';
 (() => {
-const LISTS = ['workOrders', 'quotations', 'clients', 'employees', 'admins', 'vendors', 'priceBook', 'recurringContracts', 'mileageLogs', 'notifications'];
+const LISTS = ['workOrders', 'quotations', 'clients', 'employees', 'admins', 'vendors', 'priceBook', 'recurringContracts', 'mileageLogs', 'notifications', 'expenses'];
 const HERE = ['role', 'currentStaffName', 'activeView', 'searchQuery', 'statusFilter', 'filterUninvoiced', 'quoteSearchQuery', 'quoteStatusFilter',
   'mileageFilterFrom', 'mileageFilterTo', 'mileageFilterType', 'mileageFilterDriver']; // what this screen is showing: not shared
 const SEG = /^[A-Za-z0-9_\-.~:@+]{1,200}$/;
@@ -11,7 +11,7 @@ window.dvMe = {id: '', name: '', role: 'staff'};
 const hosted = !!window.dvHosted; // true for the copy on GitHub: boot.js supplies the server address and sign-in
 const ask = hosted ? window.dvFetch : (u, o) => fetch(u, o);
 const signedOut = () => { hosted ? dvHosted.signedOut() : location.replace('/login'); return new Promise(() => {}); };
-let seq = 0, dead = false, busy = false, again = false, timer = 0, unsent = false, stale = false, started = false;
+let seq = 0, chatV = 0, dead = false, busy = false, again = false, timer = 0, unsent = false, stale = false, started = false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const parse = t => t === undefined ? undefined : JSON.parse(t);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -41,7 +41,7 @@ window.dvLoad = initial => {
   } catch (e) { dead = true; }
   try { const v = JSON.parse(localStorage.getItem('dv_workorders_screen') || '{}'); if (v.who === dvMe.id) { delete v.who; Object.assign(st, v); } } catch { }
   st.role = dvMe.role; st.currentStaffName = dvMe.name;
-  if (st.role === 'staff' && ['clients', 'employees', 'admins', 'vendors', 'pricebook', 'recurring', 'settings'].includes(st.activeView)) st.activeView = 'work-orders';
+  if (st.role === 'staff' && ['clients', 'employees', 'admins', 'vendors', 'pricebook', 'recurring', 'settings', 'estimate'].includes(st.activeView)) st.activeView = 'work-orders';
   return st;
 };
 function sorted(list, ids) { // records nobody has placed yet are new, so they go first
@@ -185,8 +185,8 @@ async function send() {
 async function follow() {
   for (;;) {
     try {
-      const r = await ask('/_api/wait?since=' + seq, {cache: 'no-store'}); if (r.status === 401) await signedOut(); if (!r.ok) throw new Error(r.status);
-      const j = await r.json();
+      const r = await ask('/_api/wait?since=' + seq + '&chat=' + chatV, {cache: 'no-store'}); if (r.status === 401) await signedOut(); if (!r.ok) throw new Error(r.status);
+      const j = await r.json(); if (j.chat && j.chat !== chatV) { chatV = j.chat; window.dvChatChanged?.(chatV); }
       if (j.all) {
         const a = await (await ask('/_api/all', {cache: 'no-store'})).json(), have = new Set(a.docs.map(d => d.p));
         receive([...a.docs, ...[...base.keys()].filter(p => !have.has(p)).map(p => ({p, seq: a.seq, data: null}))]); seq = a.seq;
