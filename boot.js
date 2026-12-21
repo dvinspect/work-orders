@@ -44,7 +44,7 @@ function signIn(message = '', name = '') {
 
 /* ---- opening the app ---- */
 async function open() {
-  gate(el('p', {textContent: 'Loading…', className: 'mid'}));
+  gate(el('p', {textContent: 'Loading…', className: 'mid'})); await Promise.race([background, new Promise(r => setTimeout(r, 15000))]);
   let data = null;
   try {
     const r = await limit(dvFetch('/_api/all'), 12000);
@@ -58,14 +58,16 @@ async function open() {
   const keep = () => { const c = dvCopy(), mark = c.seq + ':' + c.docs.length + ':' + c.docs.reduce((a, d) => Math.max(a, d.seq), 0); if (mark !== saved) { saved = mark; put('copy', c); } };
   keep(); setInterval(keep, 15000); document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
 }
-addEventListener('DOMContentLoaded', async () => {
-  try { // photos come through the service worker, so it has to be running first
-    const reg = await navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}); await limit(navigator.serviceWorker.ready, 8000);
+const background = (async () => { // photos come through the service worker, so it has to be running before the app opens
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}); await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) await limit(new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, {once: true})), 4000);
     setInterval(() => reg.update().catch(() => {}), 3600000);
   } catch { }
+})();
+addEventListener('DOMContentLoaded', async () => {
   try { token = await get('token'); } catch { }
-  await dvPhone.install();
+  if (!token) await dvPhone.install();
   token ? open() : signIn();
 });
 })();
