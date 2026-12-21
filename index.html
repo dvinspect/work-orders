@@ -80,6 +80,41 @@
       #notifDropdown { position: fixed !important; left: 12px; right: 12px; top: calc(60px + env(safe-area-inset-top)); width: auto !important; }
       header .sync-dot + #syncStatusText { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       header span:has(> #syncStatusText) { display: inline-flex !important; }
+      /* readable text */
+      #mainContent .text-xs, #woDetailModal .text-xs, #woFormModal .text-xs, .fixed.items-center:not(#reportModal):not(#photoMarkupModal) .text-xs { font-size: 14px; line-height: 1.45; }
+      #mainContent :is([class*="text-[10px]"], [class*="text-[11px]"]), #woDetailModal :is([class*="text-[10px]"], [class*="text-[11px]"]), #woFormModal :is([class*="text-[10px]"], [class*="text-[11px]"]) { font-size: 12px; line-height: 1.4; }
+      /* popups come up from the bottom, where a thumb reaches */
+      .fixed.inset-0.items-center:not(#reportModal):not(#photoMarkupModal) { align-items: flex-end !important; padding: 0 !important; }
+      .fixed.inset-0.items-center:not(#reportModal):not(#photoMarkupModal) > .relative { max-width: none; border-radius: 20px 20px 0 0; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+      /* job list */
+      #dvJobs h2 { display: none; }
+      #dvJobs { margin-top: -4px; }
+      #dvJobs .dvMore { flex: none; }
+      #dvJobs #woSearchInput { height: 44px; }
+      #dvJobs:not(.dvOpen) [data-tool] { display: none; }
+      #dvJobs [data-tool] { flex: 1 1 45%; min-width: 0; justify-content: center; }
+      #dvJobs [data-extra], #dvJobs article button[title="Open work order"] { display: none; }
+      #dvChips { display: flex; overflow-x: auto; gap: 8px; margin-left: -16px; margin-right: -16px; padding: 3px 16px; scrollbar-width: none; }
+      #dvChips::-webkit-scrollbar { display: none; }
+      #dvChips button { display: flex; align-items: center; gap: 8px; flex: none; padding: 8px 14px; border-radius: 999px; min-height: 44px; }
+      #dvChips button > div:first-child { font-size: 14px; text-transform: none; letter-spacing: 0; opacity: 1; }
+      #dvChips button > div:last-child { font-size: 14px; }
+      #dvNewJob { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 25; border-radius: 999px; padding: 0 20px; height: 52px; font-size: 16px; box-shadow: 0 6px 18px #0f172a55; }
+      #mainContent { padding-bottom: calc(152px + env(safe-area-inset-bottom)); }
+      #dvJobs article { content-visibility: auto; contain-intrinsic-size: auto 400px; }
+      #dvJobs article .text-sm.font-bold { font-size: 16px; }
+      #dvJobs .dvBar > button { min-height: 52px; }
+      #dvJobs .dvBar > button:not(:last-child) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 54px; padding: 4px 0; font-size: 11.5px; font-weight: 600; }
+      #dvJobs .dvBar > button:last-child { font-size: 15px; padding: 0 6px; }
+      #mainContent :where(.relative.flex-1:has(> input)) { flex-basis: 100%; }
+      #dvJobs .relative.flex-1 { flex: 1 1 60%; }
+      #dvNeedsInvoice { position: absolute; top: -6px; right: 0; min-height: 36px !important; padding: 0 12px; margin: 0; }
+      #dvJobs #woCountLabel { line-height: 26px; margin: 0; }
+      #dvJobs article .uppercase.rounded-full { font-size: 12px; }
+      /* job screen */
+      #woDetailBody > div:first-child { display: grid; grid-template-columns: 1fr 1fr; }
+      #woDetailBody > div:first-child > button { min-height: 48px; justify-content: center; }
+      #woDetailBody { padding: 16px; }
     }
   </style>
 </head>
@@ -363,30 +398,18 @@
     <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4 toast-enter">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="font-bold text-base text-slate-900">Contact Client / Site</h3>
+          <h3 class="font-bold text-base text-slate-900">Contact</h3>
           <p id="contactModalSub" class="text-xs text-slate-500"></p>
         </div>
         <button onclick="closeContactModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <div>
-        <label class="block text-xs font-medium text-slate-500 mb-1">Ready-made message (edit before sending)</label>
-        <textarea id="contactMsgText" rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 outline-none"></textarea>
+        <label class="block text-xs font-medium text-slate-500 mb-1">Message for text and email (you can change it)</label>
+        <textarea id="contactMsgText" rows="4" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 outline-none"></textarea>
       </div>
-      <div class="grid grid-cols-3 gap-2.5">
-        <a id="contactCallLink" href="#" class="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
-          <i data-lucide="phone" class="w-5 h-5"></i>
-          <span>Call</span>
-        </a>
-        <a id="contactSmsLink" href="#" class="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition">
-          <i data-lucide="message-square" class="w-5 h-5"></i>
-          <span>Text / SMS</span>
-        </a>
-        <a id="contactEmailLink" href="#" class="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold transition">
-          <i data-lucide="mail" class="w-5 h-5"></i>
-          <span>Email</span>
-        </a>
-      </div>
-      <p class="text-[11px] text-slate-400 text-center">On mobile, tapping these opens your Phone, Messages, or Mail app directly.</p>
+      <div id="dvCtNumbers"></div>
+      <div id="dvCtRows" class="space-y-2.5"></div>
+      <div id="dvCtHelp"></div>
     </div>
   </div>
 
@@ -475,7 +498,7 @@
 
 
   <!-- Mobile Bottom Bar (Glove-friendly big tap targets) -->
-  <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] grid grid-cols-4 px-1 py-1.5 no-print">
+  <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] grid grid-cols-5 px-1 py-1.5 no-print">
     <button onclick="navigate('work-orders')" data-mnav="work-orders" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
       <i data-lucide="clipboard-list" class="w-5 h-5"></i>
       <span>Jobs</span>
@@ -492,6 +515,10 @@
       <i data-lucide="bell" class="w-5 h-5"></i>
       <span>Alerts</span>
       <span id="mobileNotifBadge" class="hidden absolute top-1 right-4 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+    </button>
+    <button onclick="toggleSidebar(true)" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+      <span>More</span>
     </button>
   </nav>
 
@@ -827,8 +854,8 @@
       });
 
       el.innerHTML = `
-        <div class="space-y-4">
-          <!-- Toolbar matching DV Facility screenshot -->
+        <div class="space-y-4 relative ${window.dvToolsOpen ? 'dvOpen' : ''}" id="dvJobs">
+          <!-- Toolbar -->
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
               <h2 class="text-2xl font-bold text-slate-900 leading-tight">Work Orders</h2>
@@ -840,25 +867,26 @@
                 <input id="woSearchInput" type="text" autocomplete="off" value="${escapeHtml(state.searchQuery)}" oninput="handleWoSearchInput(this.value)" placeholder="Search orders, invoice, name..." class="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-blue-600 outline-none" />
                 <button id="woSearchClearBtn" type="button" onclick="handleWoSearchInput(''); const i=document.getElementById('woSearchInput'); if(i){i.value=''; i.focus();}" title="Clear search" class="${state.searchQuery ? '' : 'hidden'} absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold text-base leading-none px-1">×</button>
               </div>
-              <select onchange="state.statusFilter=this.value; state.filterUninvoiced=false; renderWorkOrders(document.getElementById('mainContent')); lucide.createIcons();" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 outline-none">
+              <button type="button" aria-label="More tools" aria-expanded="${!!window.dvToolsOpen}" onclick="window.dvToolsOpen=!window.dvToolsOpen; document.getElementById('dvJobs').classList.toggle('dvOpen', dvToolsOpen); this.setAttribute('aria-expanded', dvToolsOpen)" class="dvMore sm:hidden w-11 h-11 rounded-lg border border-slate-300 bg-white text-slate-700 inline-flex items-center justify-center"><i data-lucide="sliders-horizontal" class="w-5 h-5"></i></button>
+              <select data-tool onchange="state.statusFilter=this.value; state.filterUninvoiced=false; renderWorkOrders(document.getElementById('mainContent')); lucide.createIcons();" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 outline-none">
                 ${['All', 'Not started', 'In-Progress', 'On hold', 'Awaiting approval', 'Completed', 'Cancelled'].map(s => `<option value="${s}" ${state.statusFilter === s && !state.filterUninvoiced ? 'selected' : ''}>${s === 'All' ? 'Status: All' : s}</option>`).join('')}
               </select>
               ${state.role === 'admin' ? `
-                <button type="button" onclick="state.filterUninvoiced=!state.filterUninvoiced; if(state.filterUninvoiced){state.statusFilter='Completed';}else{state.statusFilter='All';} renderWorkOrders(document.getElementById('mainContent')); lucide.createIcons();" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border transition ${state.filterUninvoiced ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : (uninvoicedCount > 0 ? 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100' : 'bg-white text-slate-500 border-slate-300 hover:bg-slate-50')}">
+                <button id="dvNeedsInvoice" type="button" onclick="state.filterUninvoiced=!state.filterUninvoiced; if(state.filterUninvoiced){state.statusFilter='Completed';}else{state.statusFilter='All';} renderWorkOrders(document.getElementById('mainContent')); lucide.createIcons();" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border transition ${state.filterUninvoiced ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : (uninvoicedCount > 0 ? 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100' : 'bg-white text-slate-500 border-slate-300 hover:bg-slate-50')}">
                   ⚠ Needs Invoice (${uninvoicedCount})
                 </button>
               ` : ''}
-              <button onclick="openWOForm()" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold shadow-sm">
+              <button id="dvNewJob" onclick="openWOForm()" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold shadow-sm">
                 <i data-lucide="plus" class="w-4 h-4"></i> New Order
               </button>
               
               ${state.role === 'admin' ? `
-                <label class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer">
+                <label data-tool class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer">
                   <i data-lucide="upload" class="w-4 h-4 text-blue-700"></i> Import
                   <input type="file" accept=".csv,text/csv" class="hidden" onchange="importWorkOrdersCSV(this)" />
                 </label>
               ` : ''}
-              <select onchange="if(this.value){exportCSV(this.value);this.value='';}" title="Download CSV by status" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer">
+              <select data-tool onchange="if(this.value){exportCSV(this.value);this.value='';}" title="Download CSV by status" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer">
                 <option value="">⬇ CSV by Status...</option>
                 <option value="__CURRENT__">Current Filter (${escapeHtml(state.statusFilter)})</option>
                 <option value="All">All Work Orders</option>
@@ -869,14 +897,14 @@
                 <option value="Completed">Completed</option>
                 <option value="Cancelled">Cancelled</option>
               </select>
-              <button onclick="printFilteredWorkOrders()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 text-sm font-semibold">
+              <button data-tool onclick="printFilteredWorkOrders()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 text-sm font-semibold">
                 <i data-lucide="printer" class="w-4 h-4"></i> Print List
               </button>
             </div>
           </div>
 
           <!-- Live Status Matrix Strip (click any status to filter) -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          <div id="dvChips" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
             ${[
               { label: 'All Orders', key: 'All', val: orders.length, cls: 'bg-blue-900 text-white border-blue-900' },
               { label: 'Not started', key: 'Not started', val: orders.filter(w => w.status === 'Not started').length, cls: 'bg-white text-slate-800 border-slate-300' },
@@ -886,7 +914,7 @@
               { label: 'Completed', key: 'Completed', val: orders.filter(w => w.status === 'Completed').length, cls: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
               { label: 'Cancelled', key: 'Cancelled', val: orders.filter(w => w.status === 'Cancelled').length, cls: 'bg-rose-50 text-rose-900 border-rose-200' }
             ].map(item => `
-              <button onclick="state.statusFilter='${item.key}'; state.filterUninvoiced=false; renderWorkOrders(document.getElementById('mainContent')); lucide.createIcons();" class="px-3 py-2 rounded-xl border text-left transition ${item.cls} ${state.statusFilter === item.key && !state.filterUninvoiced ? 'ring-2 ring-blue-600 ring-offset-1' : 'hover:opacity-90'}">
+              <button onclick="state.statusFilter='${item.key}'; state.filterUninvoiced=false; renderWorkOrders(document.getElementById('mainContent')); lucide.createIcons();" class="px-3 py-2 rounded-xl border text-left transition ${item.cls} ${state.statusFilter === item.key && !state.filterUninvoiced ? 'dvOn ring-2 ring-blue-600 ring-offset-1' : 'hover:opacity-90'}">
                 <div class="text-[10px] font-bold uppercase tracking-wide opacity-80 truncate">${item.label}</div>
                 <div class="text-xl font-bold leading-tight">${item.val}</div>
               </button>
@@ -938,17 +966,17 @@
                     ` : ''}
                     ${state.role === 'admin' ? (wo.invoice
                       ? `<button onclick="openWODetail('${wo.id}')" class="w-full py-1.5 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 transition">✓ Invoiced • ${escapeHtml(wo.invoice)}</button>`
-                      : `<button onclick="openWODetail('${wo.id}')" class="w-full py-1.5 px-3 rounded-lg ${wo.status === 'Completed' ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm' : 'bg-slate-50 hover:bg-amber-50 text-slate-600 border border-slate-200'} text-xs font-bold flex items-center justify-center gap-1.5 transition">${wo.status === 'Completed' ? '⚠ Needs Invoice — Add #' : 'Not Invoiced Yet'}</button>`) : ''}
+                      : `<button ${wo.status === 'Completed' ? '' : 'data-extra'} onclick="openWODetail('${wo.id}')" class="w-full py-1.5 px-3 rounded-lg ${wo.status === 'Completed' ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm' : 'bg-slate-50 hover:bg-amber-50 text-slate-600 border border-slate-200'} text-xs font-bold flex items-center justify-center gap-1.5 transition">${wo.status === 'Completed' ? '⚠ Needs Invoice — Add #' : 'Not Invoiced Yet'}</button>`) : ''}
 
                     <!-- Key Fields -->
                     <div class="space-y-1.5 text-xs pt-2 border-t border-slate-100">
                       <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Client</span><span class="font-medium text-slate-800 truncate">${escapeHtml(wo.client)}</span></div>
                       <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Date</span><span class="font-medium text-slate-800">${escapeHtml(wo.date)}</span></div>
-                      ${state.role === 'admin' ? `<div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Invoice</span>${wo.invoice ? `<span class="font-semibold text-emerald-700">Invoiced: ${escapeHtml(wo.invoice)}</span>` : `<span class="text-slate-400 italic">Not invoiced</span>`}</div>` : ''}
+                      ${state.role === 'admin' ? `<div data-extra class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Invoice</span>${wo.invoice ? `<span class="font-semibold text-emerald-700">Invoiced: ${escapeHtml(wo.invoice)}</span>` : `<span class="text-slate-400 italic">Not invoiced</span>`}</div>` : ''}
                       <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Service</span><span class="font-medium text-slate-800">${escapeHtml(wo.service)}</span></div>
                       <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Employee</span><span class="font-medium text-slate-800">${escapeHtml(wo.employee)}</span></div>
                       <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Location</span><span class="font-medium text-slate-700 line-clamp-2">${escapeHtml(wo.location)}</span></div>
-                      ${state.role === 'admin' ? `<div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Email</span><span class="font-medium text-blue-700 truncate">${escapeHtml([wo.contactEmail, wo.contactEmail2].filter(Boolean).join(' • ') || '—')}</span></div>` : ''}
+                      ${state.role === 'admin' ? `<div data-extra class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Email</span><span class="font-medium text-blue-700 truncate">${escapeHtml([wo.contactEmail, wo.contactEmail2].filter(Boolean).join(' • ') || '—')}</span></div>` : ''}
                       <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Contact</span><span class="font-medium text-slate-700 truncate">${escapeHtml([wo.contactName, wo.contactPhone, wo.contactPhone2].filter(Boolean).join(' • ') || '—')}</span></div>
                     </div>
 
@@ -960,18 +988,18 @@
                   </div>
 
                   <!-- Quick Mobile Action Pop-up Bar (Big tap targets) -->
-                  <div class="px-3 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center gap-1.5">
+                  <div class="dvBar px-3 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center gap-1.5">
                     <button onclick="openContactModal('${wo.id}')" title="Call / Text / Email" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-emerald-50 text-emerald-700 shadow-sm">
-                      <i data-lucide="phone" class="w-4 h-4"></i>
+                      <i data-lucide="phone" class="w-4 h-4"></i><span class="sm:hidden">Contact</span>
                     </button>
                     <button onclick="openMapModal('${wo.id}')" title="Directions / Map" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-blue-50 text-blue-700 shadow-sm">
-                      <i data-lucide="map-pin" class="w-4 h-4"></i>
+                      <i data-lucide="map-pin" class="w-4 h-4"></i><span class="sm:hidden">Map</span>
                     </button>
                     <button onclick="openWOForm(state.workOrders.find(x=>x.id==='${wo.id}'), '${wo.id}')" title="Edit Work Order" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-amber-50 text-slate-800 shadow-sm">
-                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                      <i data-lucide="pencil" class="w-4 h-4"></i><span class="sm:hidden">Edit</span>
                     </button>
                     <button onclick="openReportModal('${wo.id}')" title="Print Report / PDF" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 shadow-sm">
-                      <i data-lucide="printer" class="w-4 h-4"></i>
+                      <i data-lucide="printer" class="w-4 h-4"></i><span class="sm:hidden">Print</span>
                     </button>
                     <button onclick="openWODetail('${wo.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-900 hover:bg-blue-800 text-xs font-bold text-white flex items-center justify-center gap-1 shadow-sm">
                       Open Job
@@ -984,6 +1012,7 @@
           </div>
         </div>
       `;
+      const on = el.querySelector('#dvChips .dvOn'), strip = on && on.parentElement; if (strip) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - 60; // keep the chosen status in view
     }
     function handleWoSearchInput(val) {
       state.searchQuery = val;
@@ -2035,31 +2064,82 @@
     }
 
     // ---------- Contact & Map Pop-ups ----------
-    function openContactModal(id) {
-      const wo = state.workOrders.find(w => w.id === id);
-      if (!wo) return;
-      document.getElementById('contactModalSub').textContent = `${wo.contactName || wo.client} • ${wo.location}`;
-      const msgBox = document.getElementById('contactMsgText');
-      msgBox.value = `Hello ${wo.contactName || ''}, this is ${state.role === 'admin' ? 'DV Facility' : state.currentStaffName} regarding work order ${wo.number} (${wo.service}) at ${wo.location}. I'm on my way shortly.`;
-      const emailBtn = document.getElementById('contactEmailLink');
-      const isStaffRole = state.role === 'staff';
-      if (emailBtn) {
-        emailBtn.classList.toggle('hidden', isStaffRole);
-        emailBtn.parentElement.classList.toggle('grid-cols-2', isStaffRole);
-        emailBtn.parentElement.classList.toggle('grid-cols-3', !isStaffRole);
-      }
-      const updateLinks = () => {
-        const msg = encodeURIComponent(msgBox.value);
-        const phone = (wo.contactPhone || '').replace(/[^\d+]/g, '');
-        document.getElementById('contactCallLink').href = phone ? `tel:${phone}` : '#';
-        document.getElementById('contactSmsLink').href = phone ? `sms:${phone}?&body=${msg}` : '#';
-        const allEmails = [wo.contactEmail, wo.contactEmail2].filter(Boolean).join(',');
-        document.getElementById('contactEmailLink').href = allEmails ? `mailto:${allEmails}?subject=${encodeURIComponent(`DV Facility — ${wo.number} (${wo.service})`)}&body=${msg}` : '#';
-      };
-      msgBox.oninput = updateLinks;
-      updateLinks();
+    // Call, text or email someone. Each phone needs its own kind of link for a text with a ready message.
+    const dvPhoneKind = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : 'other';
+    let dvCt = null, dvCtTimer = 0;
+    function dvDial(p) { // "(780) 555-0100 ext 4" -> +17805550100
+      const raw = String(p || '').split(/ext|x|#/i)[0], d = raw.replace(/\D/g, '');
+      if (d.length < 3) return '';
+      return raw.trim().startsWith('+') ? '+' + d : d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' ? '+' + d : d;
+    }
+    function dvSmsLink(to, msg, kind = dvPhoneKind) {
+      const m = encodeURIComponent(msg);
+      return 'sms:' + to + (msg ? (kind === 'ios' ? '&body=' : kind === 'android' ? '?body=' : '?&body=') + m : '');
+    }
+    function dvMailLink(to, subject, msg) { return 'mailto:' + to.map(a => encodeURIComponent(a).replace(/%40/g, '@')).join(',') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(msg.replace(/\r?\n/g, '\r\n')); }
+    function dvContact(c) {
+      const seen = new Set();
+      c.phones = c.phones.filter(p => { const d = dvDial(p); return d && !seen.has(d) && seen.add(d); });
+      c.emails = c.emails.map(e => String(e || '').trim()).filter(e => /^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(e));
+      c.pick = 0; dvCt = c;
+      document.getElementById('contactModalSub').textContent = [c.name, c.place].filter(Boolean).join(' • ');
+      const box = document.getElementById('contactMsgText'); box.value = c.message; box.oninput = dvContactLinks;
+      dvContactDraw();
       document.getElementById('contactModal').classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
+    }
+    function dvContactDraw() {
+      const c = dvCt, row = 'dvCtRow flex items-center gap-3.5 w-full px-4 py-3 rounded-xl border text-left min-h-[60px]';
+      const line = (id, icon, name, sub, tone) => `<a id="${id}" href="#" onclick="dvContactGo('${id}')" class="${row} ${tone}"><i data-lucide="${icon}" class="w-6 h-6 shrink-0"></i><span class="min-w-0"><span class="block font-bold text-base leading-tight">${name}</span><span class="block text-sm truncate opacity-80">${escapeHtml(sub)}</span></span></a>`;
+      const none = (icon, text) => `<div class="${row} border-dashed border-slate-300 text-slate-500"><i data-lucide="${icon}" class="w-6 h-6 shrink-0"></i><span class="text-sm">${text}</span></div>`;
+      const phone = c.phones[c.pick];
+      document.getElementById('dvCtNumbers').innerHTML = c.phones.length > 1 ? `<div class="text-sm font-semibold text-slate-700 mb-1.5">Which number?</div><div class="flex flex-wrap gap-2">${c.phones.map((p, i) => `<button type="button" aria-pressed="${i === c.pick}" onclick="dvCt.pick=${i};dvContactDraw()" class="px-3.5 py-2 rounded-lg border text-sm font-semibold ${i === c.pick ? 'bg-blue-900 text-white border-blue-900' : 'bg-white text-slate-700 border-slate-300'}">${escapeHtml(p)}</button>`).join('')}</div>` : '';
+      document.getElementById('dvCtRows').innerHTML =
+        (phone ? line('contactCallLink', 'phone', 'Call', phone, 'bg-emerald-50 text-emerald-900 border-emerald-200') + line('contactSmsLink', 'message-square', 'Text', phone, 'bg-sky-50 text-sky-900 border-sky-200') : none('phone-off', 'No phone number saved, so you cannot call or text.'))
+        + (!c.showEmail ? '' : c.emails.length ? line('contactEmailLink', 'mail', 'Email', c.emails.join(', '), 'bg-indigo-50 text-indigo-900 border-indigo-200') : none('mail', 'No email address saved.'))
+        + (c.edit && (!phone || c.showEmail && !c.emails.length) ? `<button type="button" onclick="closeContactModal(); dvCt.edit()" class="w-full py-2.5 text-sm font-semibold text-blue-700">Add ${[phone ? '' : 'a phone number', c.showEmail && !c.emails.length ? 'an email address' : ''].filter(Boolean).join(' and ')}</button>` : '');
+      document.getElementById('dvCtHelp').innerHTML = '';
+      dvContactLinks(); if (window.lucide) lucide.createIcons();
+    }
+    function dvContactLinks() {
+      const c = dvCt, msg = document.getElementById('contactMsgText').value.trim(), to = dvDial(c.phones[c.pick]), set = (id, h) => { const a = document.getElementById(id); if (a) a.href = h; };
+      set('contactCallLink', 'tel:' + to); set('contactSmsLink', dvSmsLink(to, msg)); set('contactEmailLink', dvMailLink(c.emails, c.subject, msg));
+    }
+    // The link itself opens the other app. If the phone stays on this page, offer another way instead of doing nothing.
+    function dvContactGo(id) {
+      dvContactLinks(); clearTimeout(dvCtTimer); if (id === 'contactCallLink') return;
+      let left = false; const gone = () => { left = true; }, seen = () => { if (document.hidden) left = true; };
+      addEventListener('blur', gone); addEventListener('pagehide', gone); document.addEventListener('visibilitychange', seen);
+      dvCtTimer = setTimeout(() => {
+        removeEventListener('blur', gone); removeEventListener('pagehide', gone); document.removeEventListener('visibilitychange', seen);
+        if (!left && !document.getElementById('contactModal').classList.contains('hidden')) dvContactHelp(id === 'contactSmsLink' ? 'text' : 'email');
+      }, 2000);
+    }
+    function dvContactHelp(kind) {
+      const c = dvCt, msg = document.getElementById('contactMsgText').value.trim(), to = dvDial(c.phones[c.pick]), e = encodeURIComponent;
+      const b = 'inline-flex items-center px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-semibold', out = [];
+      if (kind === 'text' && dvPhoneKind === 'android') out.push(['Try another way', `intent:${to}#Intent;action=android.intent.action.SENDTO;scheme=smsto;S.sms_body=${e(msg)};end`]);
+      if (kind === 'text' && dvPhoneKind === 'ios') out.push(['Open without the message', 'sms:' + to]);
+      if (kind === 'email') out.push(['Open Gmail', dvPhoneKind === 'ios' ? `googlegmail://co?to=${e(c.emails.join(','))}&subject=${e(c.subject)}&body=${e(msg)}` : `https://mail.google.com/mail/?view=cm&fs=1&to=${e(c.emails.join(','))}&su=${e(c.subject)}&body=${e(msg)}`]);
+      const box = document.getElementById('dvCtHelp');
+      box.innerHTML = `<div role="status" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5"><div class="text-sm font-semibold text-amber-950">${kind === 'text' ? 'Did your messages app not open?' : 'Did your email app not open? This device may not have one set up.'}</div><div class="flex flex-wrap gap-2">${out.map(([t, h]) => `<a class="${b}" href="${escapeHtml(h)}" ${h.startsWith('https:') ? 'target="_blank" rel="noopener"' : ''}>${t}</a>`).join('')}<button type="button" class="${b}" onclick="dvCopy1(this, '${kind === 'text' ? 'phone' : 'email'}')">Copy ${kind === 'text' ? 'number' : 'address'}</button><button type="button" class="${b}" onclick="dvCopy1(this, 'msg')">Copy message</button></div></div>`;
+      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    async function dvCopy1(btn, what) {
+      const t = what === 'msg' ? document.getElementById('contactMsgText').value : what === 'phone' ? dvDial(dvCt.phones[dvCt.pick]) : dvCt.emails.join(', ');
+      try { await navigator.clipboard.writeText(t); btn.textContent = 'Copied'; } catch { showToast('Copy this', t, 'blue'); }
+    }
+    const dvFrom = () => state.role === 'admin' ? 'DV Facility' : `${state.currentStaffName} from DV Facility`;
+    function openContactModal(id) {
+      const wo = state.workOrders.find(w => w.id === id); if (!wo) return;
+      const locked = state.role === 'staff' && ['Awaiting approval', 'Completed', 'Cancelled'].includes(wo.status);
+      dvContact({ name: wo.contactName || wo.client, place: wo.location, phones: [wo.contactPhone, wo.contactPhone2], emails: [wo.contactEmail, wo.contactEmail2], showEmail: state.role === 'admin', subject: `DV Facility: work order ${wo.number} (${wo.service})`,
+        message: `Hello${wo.contactName ? ' ' + wo.contactName : ''}, this is ${dvFrom()} about work order ${wo.number} (${wo.service}) at ${wo.location}. I'm on my way shortly.`,
+        edit: locked ? null : () => { closeWODetail(); openWOForm(state.workOrders.find(x => x.id === id), id); } });
+    }
+    function openQuoteContactModal(id) {
+      const qt = state.quotations.find(x => x.id === id); if (!qt) return;
+      dvContact({ name: qt.contactName || qt.client, place: qt.location, phones: [qt.contactPhone], emails: [qt.contactEmail], showEmail: state.role === 'admin', subject: `DV Facility: quotation ${qt.number}`,
+        message: `Hello${qt.contactName ? ' ' + qt.contactName : ''}, this is ${dvFrom()} about your ${qt.service} quotation (${qt.number}) at ${qt.location}.`, edit: () => openQuoteModal(id) });
     }
     function closeContactModal() { document.getElementById('contactModal').classList.add('hidden'); }
 
@@ -2711,14 +2791,13 @@
       dvMsgDraw(); dvMsgLoad();
     }
     // ---- messages to employees: a notification on their phone, and in the bell inside the app ----
-    const dvMsg = { title: '', text: '', off: new Set(), staff: null, sent: [], busy: false, id: '', error: '', from: '', mail: localStorage.getItem('dv_msg_mail') === '1' };
+    const dvMsg = { title: '', text: '', off: new Set(), staff: null, sent: [], busy: false, id: '', error: '' };
     async function dvMsgLoad() {
-      try { const r = await dvCall('GET', '/_api/message'); dvMsg.staff = r.staff; dvMsg.sent = r.sent; dvMsg.from = r.email; dvMsg.error = ''; } catch { dvMsg.error = 'The list of employees could not be loaded. Check your signal and open this page again.'; }
+      try { const r = await dvCall('GET', '/_api/message'); dvMsg.staff = r.staff; dvMsg.sent = r.sent; dvMsg.error = ''; } catch { dvMsg.error = 'The list of employees could not be loaded. Check your signal and open this page again.'; }
       dvMsgDraw();
     }
     function dvMsgChosen() { return (dvMsg.staff || []).filter(p => !dvMsg.off.has(p.id)); }
     function dvMsgPick(id, on) { on ? dvMsg.off.delete(id) : dvMsg.off.add(id); dvMsg.id = ''; dvMsgButton(); }
-    function dvMsgMail(on) { dvMsg.mail = on; dvMsg.id = ''; localStorage.setItem('dv_msg_mail', on ? '1' : '0'); dvMsgDraw(); }
     function dvMsgAll(on) { dvMsg.off = new Set(on ? [] : (dvMsg.staff || []).map(p => p.id)); dvMsg.id = ''; dvMsgDraw(); }
     function dvMsgType(key, box) { dvMsg[key] = box.value; dvMsg.id = ''; dvMsgButton(); }
     function dvMsgButton() {
@@ -2740,28 +2819,22 @@
         <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-700">Who gets it</span>
           <span class="flex gap-2"><button type="button" onclick="dvMsgAll(true)" class="px-2.5 py-1 rounded-lg border border-slate-300 text-blue-700 text-xs font-semibold">Everyone</button><button type="button" onclick="dvMsgAll(false)" class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 text-xs font-semibold">No one</button></span></div>
         ${dvMsg.error ? `<p role="alert" class="text-xs text-rose-700">${escapeHtml(dvMsg.error)}</p>` : ''}
-        <div class="grid sm:grid-cols-2 gap-2">${dvMsg.staff ? dvMsg.staff.map(p => `<label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 text-sm cursor-pointer"><input type="checkbox" class="w-5 h-5 shrink-0" ${dvMsg.off.has(p.id) ? '' : 'checked'} data-id="${escapeHtml(p.id)}" onchange="dvMsgPick(this.dataset.id, this.checked)" /><span class="min-w-0"><span class="block font-semibold text-slate-900">${escapeHtml(p.name)}</span><span class="block text-[11px] text-slate-500">${phone(p)}</span>${dvMsg.mail && dvMsg.from ? `<span class="block text-[11px] text-slate-500 break-all">${p.email ? escapeHtml(p.email) : 'No email address'}</span>` : ''}</span></label>`).join('') || '<p class="text-xs text-slate-500">Add employees first.</p>' : dvMsg.error ? '' : '<p class="text-xs text-slate-500">Loading…</p>'}</div>
-        <label class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 ${dvMsg.from ? 'cursor-pointer' : 'opacity-70'}"><span><span class="block text-sm font-semibold text-slate-900">Also send by email</span><span class="block text-[11px] text-slate-500">${dvMsg.from ? 'Goes to the email of each person ticked above, from ' + escapeHtml(dvMsg.from) : 'Email is not set up on the server yet.'}</span></span>
-          <input id="dvMsgMail" type="checkbox" role="switch" class="sr-only peer" ${dvMsg.mail && dvMsg.from ? 'checked' : ''} ${dvMsg.from ? '' : 'disabled'} onchange="dvMsgMail(this.checked)" /><span aria-hidden="true" class="relative w-11 h-6 shrink-0 rounded-full bg-slate-300 peer-checked:bg-blue-900 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5"></span></label>
+        <div class="grid sm:grid-cols-2 gap-2">${dvMsg.staff ? dvMsg.staff.map(p => `<label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 text-sm cursor-pointer"><input type="checkbox" class="w-5 h-5 shrink-0" ${dvMsg.off.has(p.id) ? '' : 'checked'} data-id="${escapeHtml(p.id)}" onchange="dvMsgPick(this.dataset.id, this.checked)" /><span class="min-w-0"><span class="block font-semibold text-slate-900">${escapeHtml(p.name)}</span><span class="block text-[11px] text-slate-500">${phone(p)}</span></span></label>`).join('') || '<p class="text-xs text-slate-500">Add employees first.</p>' : dvMsg.error ? '' : '<p class="text-xs text-slate-500">Loading…</p>'}</div>
         <button id="dvMsgSend" type="button" onclick="dvMsgSend()" class="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-blue-900 text-white text-sm font-semibold disabled:opacity-50"></button>
-        ${dvMsg.sent.length ? `<details ${dvMsg.open ? 'open' : ''} ontoggle="dvMsg.open = this.open"><summary class="text-xs font-semibold text-slate-700 cursor-pointer py-1">Last messages sent</summary><div class="divide-y divide-slate-100">${dvMsg.sent.map(m => `<div class="py-2.5 text-xs"><div class="flex justify-between gap-2"><b class="text-slate-900">${escapeHtml(m.title)}</b><span class="text-slate-500 shrink-0">${escapeHtml(new Date(m.at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</span></div><div class="text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div><div class="text-[11px] text-slate-500 mt-0.5">From ${escapeHtml(m.from)} to ${m.people.map(p => escapeHtml(p.name) + dvMsgHow(p)).join(', ')}</div></div>`).join('')}</div></details>` : ''}`;
+        ${dvMsg.sent.length ? `<details ${dvMsg.open ? 'open' : ''} ontoggle="dvMsg.open = this.open"><summary class="text-xs font-semibold text-slate-700 cursor-pointer py-1">Last messages sent</summary><div class="divide-y divide-slate-100">${dvMsg.sent.map(m => `<div class="py-2.5 text-xs"><div class="flex justify-between gap-2"><b class="text-slate-900">${escapeHtml(m.title)}</b><span class="text-slate-500 shrink-0">${escapeHtml(new Date(m.at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</span></div><div class="text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div><div class="text-[11px] text-slate-500 mt-0.5">From ${escapeHtml(m.from)} to ${m.people.map(p => escapeHtml(p.name) + (p.devices ? '' : ' (app only)')).join(', ')}</div></div>`).join('')}</div></details>` : ''}`;
       dvMsgButton();
       const now = key && document.getElementById(key); if (now) { now.focus(); if (at !== null) try { now.setSelectionRange(at, at); } catch { } }
-    }
-    function dvMsgHow(p) {
-      const how = [p.devices ? 'phone' : '', { sent: 'email', waiting: 'email on its way', failed: 'email could not be delivered' }[p.mail] || ''].filter(Boolean);
-      return ` (${how.length ? how.join(', ') : 'app only'})`;
     }
     async function dvMsgSend() {
       if (dvMsg.busy) return; const to = dvMsgChosen().map(p => p.id); if (!to.length || !dvMsg.text.trim()) return;
       dvMsg.id = dvMsg.id || 'm' + Date.now() + '-' + Math.random().toString(36).slice(2, 10); // trying again after a lost signal never sends it twice
       dvMsg.busy = true; dvMsgButton();
       try {
-        const r = await dvCall('POST', '/_api/message', JSON.stringify({ id: dvMsg.id, title: dvMsg.title, text: dvMsg.text, to, email: !!(dvMsg.mail && dvMsg.from) }));
+        const r = await dvCall('POST', '/_api/message', JSON.stringify({ id: dvMsg.id, title: dvMsg.title, text: dvMsg.text, to }));
         if (r.refused) { showToast('Not sent', r.message + '.', 'amber'); return; }
-        const mailed = r.people.filter(p => p.mailed).length, rang = r.people.filter(p => p.devices).length, quiet = r.people.filter(p => !p.devices && !p.mailed).map(p => p.name);
-        showToast('Message sent', (rang ? `Sent to the phone of ${rang} ${rang === 1 ? 'person' : 'people'}. ` : '') + (mailed ? `Emailing ${mailed} ${mailed === 1 ? 'person' : 'people'}. ` : '') + (quiet.length ? `${quiet.join(', ')} will see it only when they open the app.` : ''), rang || mailed ? 'green' : 'amber');
-        Object.assign(dvMsg, { title: '', text: '', id: '' }); await dvMsgLoad(); if (mailed) setTimeout(dvMsgLoad, 8000);
+        const rang = r.people.filter(p => p.devices).length, quiet = r.people.filter(p => !p.devices).map(p => p.name);
+        showToast('Message sent', (rang ? `Sent to the phone of ${rang} ${rang === 1 ? 'person' : 'people'}. ` : '') + (quiet.length ? `${quiet.join(', ')} will see it only when they open the app.` : ''), rang ? 'green' : 'amber');
+        Object.assign(dvMsg, { title: '', text: '', id: '' }); await dvMsgLoad();
       } catch { showToast('Not sent yet', 'The server did not answer. Your message is still here, so press Send again.', 'amber'); }
       finally { dvMsg.busy = false; dvMsgButton(); }
     }
@@ -4232,33 +4305,6 @@
     }
 
 
-    function openQuoteContactModal(id) {
-      const qt = state.quotations.find(x => x.id === id);
-      if (!qt) return;
-      document.getElementById('contactModalSub').textContent = `${qt.contactName || qt.client} • ${qt.location}`;
-      const msgBox = document.getElementById('contactMsgText');
-      msgBox.value = `Hello ${qt.contactName || ''}, this is ${state.role === 'admin' ? 'DV Facility' : state.currentStaffName} regarding your ${qt.service} quotation (${qt.number}) at ${qt.location}.`;
-      const emailBtn = document.getElementById('contactEmailLink');
-      const isStaffQuote = state.role === 'staff';
-      if (emailBtn) {
-        emailBtn.classList.toggle('hidden', isStaffQuote);
-        emailBtn.parentElement.classList.toggle('grid-cols-2', isStaffQuote);
-        emailBtn.parentElement.classList.toggle('grid-cols-3', !isStaffQuote);
-      }
-      const updateLinks = () => {
-        const msg = encodeURIComponent(msgBox.value);
-        const phone = (qt.contactPhone || '').replace(/[^\d+]/g, '');
-        document.getElementById('contactCallLink').href = phone ? `tel:${phone}` : '#';
-        document.getElementById('contactSmsLink').href = phone ? `sms:${phone}?&body=${msg}` : '#';
-        if (emailBtn && !isStaffQuote) {
-          emailBtn.href = qt.contactEmail ? `mailto:${qt.contactEmail}?subject=${encodeURIComponent(`DV Facility — Quotation ${qt.number}`)}&body=${msg}` : '#';
-        }
-      };
-      msgBox.oninput = updateLinks;
-      updateLinks();
-      document.getElementById('contactModal').classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-    }
     function openQuoteMapModal(id) {
       const qt = state.quotations.find(x => x.id === id);
       if (!qt) return;
