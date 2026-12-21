@@ -2700,7 +2700,7 @@
       showAppConfirm('Remove administrator?', `${a.name} will be signed out and can no longer sign in.`, () => { state.admins = state.admins.filter(x => x !== a); persistState(); render(); }, 'Remove');
     }
     function renderAdmins(el) {
-      el.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+      el.innerHTML = `<div id="dvMsg" class="bg-white rounded-xl border border-slate-200 p-5 space-y-3 mb-4"></div><div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-bold text-base">Administrators</h2>
           <button onclick="dvAdminEditor(null)" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-semibold">+ Add Administrator</button></div>
         ${state.admins.map((a, i) => `<div class="p-3.5 rounded-xl border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2">
@@ -2708,6 +2708,55 @@
           <div class="flex gap-2"><button onclick="dvAdminEditor(${i})" class="px-2.5 py-1 rounded-lg border border-slate-300 text-blue-700 font-semibold hover:bg-blue-50">Edit</button>
           ${a.owner ? '' : `<button onclick="dvAdminRemove(${i})" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 font-semibold hover:bg-rose-50">Remove</button>`}</div></div>`).join('')}
         <p class="text-[11px] text-slate-400">Administrators see everything in this app, including invoices and office notes. The owner can always sign in with the dashboard password.</p></div>`;
+      dvMsgDraw(); dvMsgLoad();
+    }
+    // ---- messages to employees: a notification on their phone, and in the bell inside the app ----
+    const dvMsg = { title: '', text: '', off: new Set(), staff: null, sent: [], busy: false, id: '', error: '' };
+    async function dvMsgLoad() {
+      try { const r = await dvCall('GET', '/_api/message'); dvMsg.staff = r.staff; dvMsg.sent = r.sent; dvMsg.error = ''; } catch { dvMsg.error = 'The list of employees could not be loaded. Check your signal and open this page again.'; }
+      dvMsgDraw();
+    }
+    function dvMsgChosen() { return (dvMsg.staff || []).filter(p => !dvMsg.off.has(p.id)); }
+    function dvMsgPick(id, on) { on ? dvMsg.off.delete(id) : dvMsg.off.add(id); dvMsg.id = ''; dvMsgButton(); }
+    function dvMsgAll(on) { dvMsg.off = new Set(on ? [] : (dvMsg.staff || []).map(p => p.id)); dvMsg.id = ''; dvMsgDraw(); }
+    function dvMsgType(key, box) { dvMsg[key] = box.value; dvMsg.id = ''; dvMsgButton(); }
+    function dvMsgButton() {
+      const b = document.getElementById('dvMsgSend'), c = document.getElementById('dvMsgCount'), n = dvMsgChosen().length; if (!b) return;
+      b.disabled = dvMsg.busy || !n || !dvMsg.text.trim();
+      b.textContent = dvMsg.busy ? 'Sending…' : n ? `Send to ${n} ${n === 1 ? 'person' : 'people'}` : 'Choose who gets it';
+      c.textContent = `${dvMsg.text.length} of 300`;
+    }
+    function dvMsgDraw() {
+      const box = document.getElementById('dvMsg'); if (!box) return;
+      const had = document.activeElement, key = box.contains(had) ? had.id : '', at = key && 'selectionStart' in had ? had.selectionStart : null;
+      const phone = p => p.devices ? '<span class="text-emerald-700 font-semibold">Notifications on</span>' : p.login ? 'Notifications not turned on yet' : 'No password yet, cannot sign in';
+      const field = 'w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm';
+      box.innerHTML = `<h2 class="font-bold text-base">Message your employees</h2>
+        <p class="text-xs text-slate-500">They get a notification on their phone. It also stays under the bell in the app.</p>
+        <label class="block text-xs font-semibold text-slate-700">Title (optional)<input id="dvMsgTitle" maxlength="80" class="${field} mt-1 font-normal" placeholder="Message from DV Facility" value="${escapeHtml(dvMsg.title)}" oninput="dvMsgType('title', this)" /></label>
+        <label class="block text-xs font-semibold text-slate-700">Message<textarea id="dvMsgText" maxlength="300" rows="3" class="${field} mt-1 font-normal" placeholder="e.g. Office is closed on Friday." oninput="dvMsgType('text', this)">${escapeHtml(dvMsg.text)}</textarea></label>
+        <div id="dvMsgCount" class="text-[11px] text-slate-500 text-right"></div>
+        <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-700">Who gets it</span>
+          <span class="flex gap-2"><button type="button" onclick="dvMsgAll(true)" class="px-2.5 py-1 rounded-lg border border-slate-300 text-blue-700 text-xs font-semibold">Everyone</button><button type="button" onclick="dvMsgAll(false)" class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 text-xs font-semibold">No one</button></span></div>
+        ${dvMsg.error ? `<p role="alert" class="text-xs text-rose-700">${escapeHtml(dvMsg.error)}</p>` : ''}
+        <div class="grid sm:grid-cols-2 gap-2">${dvMsg.staff ? dvMsg.staff.map(p => `<label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 text-sm cursor-pointer"><input type="checkbox" class="w-5 h-5 shrink-0" ${dvMsg.off.has(p.id) ? '' : 'checked'} data-id="${escapeHtml(p.id)}" onchange="dvMsgPick(this.dataset.id, this.checked)" /><span class="min-w-0"><span class="block font-semibold text-slate-900">${escapeHtml(p.name)}</span><span class="block text-[11px] text-slate-500">${phone(p)}</span></span></label>`).join('') || '<p class="text-xs text-slate-500">Add employees first.</p>' : dvMsg.error ? '' : '<p class="text-xs text-slate-500">Loading…</p>'}</div>
+        <button id="dvMsgSend" type="button" onclick="dvMsgSend()" class="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-blue-900 text-white text-sm font-semibold disabled:opacity-50"></button>
+        ${dvMsg.sent.length ? `<details ${dvMsg.open ? 'open' : ''} ontoggle="dvMsg.open = this.open"><summary class="text-xs font-semibold text-slate-700 cursor-pointer py-1">Last messages sent</summary><div class="divide-y divide-slate-100">${dvMsg.sent.map(m => `<div class="py-2.5 text-xs"><div class="flex justify-between gap-2"><b class="text-slate-900">${escapeHtml(m.title)}</b><span class="text-slate-500 shrink-0">${escapeHtml(new Date(m.at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</span></div><div class="text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div><div class="text-[11px] text-slate-500 mt-0.5">From ${escapeHtml(m.from)} to ${m.people.map(p => escapeHtml(p.name) + (p.devices ? '' : ' (app only)')).join(', ')}</div></div>`).join('')}</div></details>` : ''}`;
+      dvMsgButton();
+      const now = key && document.getElementById(key); if (now) { now.focus(); if (at !== null) try { now.setSelectionRange(at, at); } catch { } }
+    }
+    async function dvMsgSend() {
+      if (dvMsg.busy) return; const to = dvMsgChosen().map(p => p.id); if (!to.length || !dvMsg.text.trim()) return;
+      dvMsg.id = dvMsg.id || 'm' + Date.now() + '-' + Math.random().toString(36).slice(2, 10); // trying again after a lost signal never sends it twice
+      dvMsg.busy = true; dvMsgButton();
+      try {
+        const r = await dvCall('POST', '/_api/message', JSON.stringify({ id: dvMsg.id, title: dvMsg.title, text: dvMsg.text, to }));
+        if (r.refused) { showToast('Not sent', r.message + '.', 'amber'); return; }
+        const rang = r.people.filter(p => p.devices).length, quiet = r.people.filter(p => !p.devices).map(p => p.name);
+        showToast('Message sent', (rang ? `Sent to the phone of ${rang} ${rang === 1 ? 'person' : 'people'}. ` : '') + (quiet.length ? `${quiet.join(', ')} will see it only when they open the app.` : ''), rang ? 'green' : 'amber');
+        Object.assign(dvMsg, { title: '', text: '', id: '' }); await dvMsgLoad();
+      } catch { showToast('Not sent yet', 'The server did not answer. Your message is still here, so press Send again.', 'amber'); }
+      finally { dvMsg.busy = false; dvMsgButton(); }
     }
     function renderVendors(el) {
       el.innerHTML = `

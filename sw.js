@@ -1,10 +1,18 @@
 /* Works in the background: opens the app without a signal, fetches photos from the server, shows notifications. */
 'use strict';
-const SERVER = 'https://dvfacility.tail6db2a3.ts.net:8443', SHELL = 'dv-shell-fcb753ef3730', FILES = ['app.js', 'apple-icon.png', 'badge.png', 'boot.js', 'hosted.css', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'index.html', 'manifest.webmanifest', 'phone.js', 'vendor/lucide.min.js', 'vendor/tailwind-3.4.17.js'], HOME = new URL('./', self.location).href;
+const SERVER = 'https://dvfacility.tail6db2a3.ts.net:8443', SHELL = 'dv-shell-dcf6aa21a0d4', FILES = ['app.js', 'apple-icon.png', 'badge.png', 'boot.js', 'hosted.css', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'index.html', 'manifest.webmanifest', 'phone.js', 'vendor/lucide.min.js', 'vendor/tailwind-3.4.17.js'], HOME = new URL('./', self.location).href;
 const box = () => new Promise((ok, no) => { const q = indexedDB.open('dv_app', 1); q.onupgradeneeded = () => q.result.createObjectStore('d'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 const token = async () => { const d = await box(); try { return await new Promise(r => { const q = d.transaction('d').objectStore('d').get('token'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); } finally { d.close(); } };
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'}))))); });
-self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('dv-shell-') && k !== SHELL) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  let moved = false; // an older saved copy that still calls a previous server address can never connect, so it is reopened
+  for (const k of await caches.keys()) if (k.startsWith('dv-shell-') && k !== SHELL) {
+    const old = await (await caches.open(k)).match('boot.js'); if (old && !(await old.text()).includes(SERVER)) moved = true;
+    await caches.delete(k);
+  }
+  await self.clients.claim();
+  if (moved) for (const w of await self.clients.matchAll({type: 'window'})) if (w.url.startsWith(HOME)) w.navigate(w.url).catch(() => {}); // not awaited: the page waits for this step to end
+})()));
 
 /* The page has the person's permission to reach the server, so it fetches and hands the picture back. */
 async function throughPage(id, path) {

@@ -23,10 +23,15 @@ function gate(...kids) {
 }
 window.dvGate = gate;
 const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
-function noServer(again) {
+/* "Try again" fetches the newest version first, so an old saved copy cannot keep failing. */
+async function freshStart() {
+  try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await limit(r.update(), 5000); } catch { }
+  location.reload();
+}
+function noServer() {
   gate(el('h1', {textContent: 'Cannot reach the server'}), el('p', {textContent: 'Your work is safe. Check these, then try again:'}),
     el('ol', {}, el('li', {textContent: 'You have a signal or Wi-Fi.'}), el('li', {textContent: 'Wait a minute: the server may be restarting.'}), el('li', {textContent: 'If it still does not open, tell the office.'})),
-    el('button', {textContent: 'Try again', onclick: again}));
+    el('button', {textContent: 'Try again', onclick: e => { e.target.disabled = true; e.target.textContent = 'Trying…'; freshStart(); }}));
 }
 function signIn(message = '', name = '') {
   const n = el('input', {name: 'name', value: name, autocomplete: 'username', autocapitalize: 'none', spellcheck: false, required: true, inputMode: 'email'}), p = el('input', {name: 'password', type: 'password', autocomplete: 'current-password', required: true});
@@ -38,7 +43,7 @@ function signIn(message = '', name = '') {
       const r = await limit(dvFetch('/_api/login', {method: 'POST', body: JSON.stringify({name: n.value, password: p.value})}), 90000), j = await r.json();
       if (!r.ok) return signIn(j.message || 'Something went wrong. Please try again.', n.value);
       token = j.token; await put('token', token); await put('copy'); open();
-    } catch { noServer(() => signIn('', n.value)); } finally { clearTimeout(slow); }
+    } catch { noServer(); } finally { clearTimeout(slow); }
   };
   gate(el('h1', {textContent: 'DV Facility'}), f); (name ? p : n).focus();
 }
@@ -51,7 +56,7 @@ async function open() {
     const r = await limit(dvFetch('/_api/all'), 12000);
     if (r.status === 401) { await dvHosted.put('token'); token = null; return signIn(); }
     if (!r.ok) throw new Error(r.status); data = await r.json();
-  } catch { data = await get('copy'); if (!data) return noServer(open); window.dvOffline = true; }
+  } catch { data = await get('copy'); if (!data) return noServer(); window.dvOffline = true; }
   dvHosted.data = data;
   const s = el('script', {textContent: document.getElementById('dvMain').textContent}); document.body.append(s); // the app itself
   document.getElementById('dvGate').remove(); document.body.classList.remove('dvWait');
@@ -59,6 +64,9 @@ async function open() {
   const keep = () => { const c = dvCopy(), mark = c.seq + ':' + c.docs.length + ':' + c.docs.reduce((a, d) => Math.max(a, d.seq), 0); if (mark !== saved) { saved = mark; put('copy', c); } };
   keep(); setInterval(keep, 15000); document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
 }
+if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { // a newer version arrived: use it now, unless someone is typing or working
+  const g = document.getElementById('dvGate'); if (g && ![...g.querySelectorAll('input')].some(i => i.value)) location.reload();
+});
 const background = (async () => { // photos come through the service worker, so it has to be running before the app opens
   try {
     const reg = await navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}); await navigator.serviceWorker.ready;

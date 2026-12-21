@@ -196,6 +196,7 @@ async function follow() {
 }
 
 window.dvNotifs = () => (state.notifications || []).filter(n => dvMe.role === 'staff' ? n.to === dvMe.name : !n.to);
+window.dvCall = call;
 window.dvSignOut = async () => {
   if (window.dvUnsent && dvUnsent()) { await send(); if (dvUnsent()) { showToast('Not saved yet', 'Some changes are still waiting to be sent. Sign out once they are saved.', 'amber'); return; } }
   try { await ask('/_api/logout', {method: 'POST', headers: {'X-Home-App': '1'}}); localStorage.removeItem('dv_workorders_screen'); await keep(null); } catch { showToast('No connection', 'You are still signed in.', 'amber'); return; }
