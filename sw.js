@@ -1,13 +1,21 @@
 /* Works in the background: opens the app without a signal, fetches photos from the server, shows notifications. */
 'use strict';
-const SERVER = 'https://dvfacility.tail6db2a3.ts.net:8448', SHELL = 'dv-shell-363553e84349', FILES = ['app.js', 'apple-icon.png', 'badge.png', 'boot.js', 'hosted.css', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'index.html', 'manifest.webmanifest', 'phone.js', 'vendor/lucide.min.js', 'vendor/tailwind-3.4.17.js'], HOME = new URL('./', self.location).href;
+const SERVER = 'https://dvfacility.tail6db2a3.ts.net:8448', SHELL = 'dv-shell-86cff9d07e39', FILES = ['app.js', 'apple-icon.png', 'badge.png', 'boot.js', 'hosted.css', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'index.html', 'manifest.webmanifest', 'phone.js', 'vendor/lucide.min.js', 'vendor/tailwind-3.4.17.js'], HOME = new URL('./', self.location).href;
 const box = () => new Promise((ok, no) => { const q = indexedDB.open('dv_app', 1); q.onupgradeneeded = () => q.result.createObjectStore('d'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 const token = async () => { const d = await box(); try { return await new Promise(r => { const q = d.transaction('d').objectStore('d').get('token'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); } finally { d.close(); } };
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'}))))); });
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('dv-shell-') && k !== SHELL) await caches.delete(k); await self.clients.claim(); })()));
 
-async function photo(path) {
+/* The page has the person's permission to reach the server, so it fetches and hands the picture back. */
+async function throughPage(id, path) {
+  const w = id && await self.clients.get(id); if (!w) return null;
+  return new Promise(done => { const m = new MessageChannel(); setTimeout(() => done(null), 30000); m.port1.onmessage = e => done(e.data); w.postMessage({photo: path}, [m.port2]); });
+}
+async function photo(path, id) {
   const c = await caches.open('dv-photos'), had = await c.match(path); if (had) return had;
+  const p = await throughPage(id, path);
+  if (p && p.blob) { const out = new Response(p.blob, {headers: {'Content-Type': p.blob.type || 'image/jpeg'}}); await c.put(path, out.clone()).catch(() => {}); return out; }
+  if (p) return new Response('', {status: p.status || 504});
   const t = await token(); if (!t) return new Response('', {status: 401});
   try {
     const r = await fetch(SERVER + path, {mode: 'cors', credentials: 'omit', headers: {Authorization: 'Bearer ' + t, 'X-Home-App': '1'}}); if (!r.ok) return new Response('', {status: r.status});
@@ -24,7 +32,7 @@ async function shell(req) {
 }
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  if (/^\/_blob\/[A-Za-z0-9]{8,64}$/.test(u.pathname)) e.respondWith(photo(u.pathname)); else if (u.href.startsWith(HOME)) e.respondWith(shell(e.request));
+  if (/^\/_blob\/[A-Za-z0-9]{8,64}$/.test(u.pathname)) e.respondWith(photo(u.pathname, e.clientId)); else if (u.href.startsWith(HOME)) e.respondWith(shell(e.request));
 });
 
 self.addEventListener('push', e => {

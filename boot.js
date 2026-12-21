@@ -66,6 +66,10 @@ const background = (async () => { // photos come through the service worker, so 
     setInterval(() => reg.update().catch(() => {}), 3600000);
   } catch { }
 })();
+navigator.serviceWorker?.addEventListener('message', async e => {
+  const path = e.data?.photo; if (!path || !e.ports[0]) return;
+  try { const r = await dvFetch(path); e.ports[0].postMessage(r.ok ? {blob: await r.blob()} : {status: r.status}); } catch { e.ports[0].postMessage({status: 504}); }
+});
 addEventListener('DOMContentLoaded', async () => {
   try { token = await get('token'); } catch { }
   if (!token) await dvPhone.install();

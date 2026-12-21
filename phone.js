@@ -44,10 +44,15 @@ async function subscribe() {
   sub = sub || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(key)});
   const r = await dvFetch('/_api/push', {method: 'POST', body: JSON.stringify({...sub.toJSON(), device})}); if (!r.ok) throw new Error((await r.json()).message);
 }
+let ready = false, trying = 0;
+async function connect() { // keeps trying, so a weak signal does not leave someone without notifications
+  try { await subscribe(); ready = true; trying = 0; } catch (e) { ready = false; if (trying++ < 20) setTimeout(connect, Math.min(300000, 5000 * trying)); }
+  status();
+}
 async function turnOn() {
   try {
     if (await Notification.requestPermission() !== 'granted') { showToast('Notifications are off', 'You can allow them in your ' + device + "'s settings for DV Facility.", 'amber'); return; }
-    await subscribe(); await dvFetch('/_api/push', {method: 'POST', body: '{"test":true}'}); showToast('Notifications are on', 'A test message is on its way.', 'green');
+    await subscribe(); ready = true; await dvFetch('/_api/push', {method: 'POST', body: '{"test":true}'}); showToast('Notifications are on', 'A test message is on its way.', 'green');
   } catch (e) { showToast('Could not turn on notifications', e.message || 'Please try again.', 'amber'); }
   finally { sheet?.remove(); status(); }
 }
@@ -63,6 +68,7 @@ function status() {
   let row = document.getElementById('dvPushRow'); if (!row) { row = el('div', {id: 'dvPushRow'}); list.after(row); }
   const say = (t, label, fn) => row.replaceChildren(el('span', {textContent: t}), ...(label ? [el('button', {textContent: label, onclick: fn})] : []));
   if (!canPush()) return ios && !installed() ? say('Add DV Facility to your home screen to get notifications.', 'Show me how', showSteps) : say('This browser cannot show notifications.');
+  if (Notification.permission === 'granted' && !ready) return say('Connecting notifications…', 'Try now', connect);
   if (Notification.permission === 'granted') return say('Notifications are on for this ' + device + '.', 'Send a test', async () => { try { await subscribe(); await dvFetch('/_api/push', {method: 'POST', body: '{"test":true}'}); showToast('Test sent', 'It should arrive in a few seconds.', 'green'); } catch (e) { showToast('Test not sent', e.message, 'amber'); } });
   if (Notification.permission === 'denied') return say('Notifications are blocked. Allow them in your ' + device + "'s settings for DV Facility.");
   if (ios && !installed()) return say('Add DV Facility to your home screen to get notifications.', 'Show me how', showSteps);
@@ -110,7 +116,7 @@ window.dvPhone = {install, started() {
   document.querySelectorAll('[onclick="openInstallModal()"]').forEach(x => installed() ? x.remove() : x.onclick = showSteps);
   backButton(); status(); const again = renderNotifications;
   window.renderNotifications = () => { again(); const n = dvNotifs().filter(x => !x.read).length; try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch { } };
-  if (canPush() && Notification.permission === 'granted') subscribe().catch(() => {}); else setTimeout(offerPush, 1500);
+  if (canPush() && Notification.permission === 'granted') connect(); else setTimeout(offerPush, 1500);
   const q = new URLSearchParams(location.search).get('job'); if (q) { history.replaceState(null, '', location.pathname); openJob(q); }
   if (window.dvOffline) showToast('No connection', 'Showing what was saved on this device. Changes will be sent when you are back online.', 'amber');
 }};
