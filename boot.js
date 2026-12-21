@@ -31,13 +31,14 @@ function noServer(again) {
 function signIn(message = '', name = '') {
   const n = el('input', {name: 'name', value: name, autocomplete: 'username', autocapitalize: 'none', spellcheck: false, required: true, inputMode: 'email'}), p = el('input', {name: 'password', type: 'password', autocomplete: 'current-password', required: true});
   const b = el('button', {textContent: 'Sign in'}), f = el('form', {}, ...(message ? [el('p', {className: 'bad', role: 'alert', textContent: message})] : []), el('label', {}, 'Email', n), el('label', {}, 'Password', p), b);
+  const hint = el('p', {className: 'hint', role: 'status', hidden: true, textContent: 'If your browser asks to use devices on your local network, tap Allow. That is how it reaches the DV Facility server.'}); f.append(hint);
   f.onsubmit = async e => {
-    e.preventDefault(); b.disabled = true; b.textContent = 'Signing in…';
+    e.preventDefault(); b.disabled = true; b.textContent = 'Signing in…'; const slow = setTimeout(() => { hint.hidden = false; }, 1500);
     try {
-      const r = await limit(dvFetch('/_api/login', {method: 'POST', body: JSON.stringify({name: n.value, password: p.value})}), 20000), j = await r.json();
+      const r = await limit(dvFetch('/_api/login', {method: 'POST', body: JSON.stringify({name: n.value, password: p.value})}), 90000), j = await r.json();
       if (!r.ok) return signIn(j.message || 'Something went wrong. Please try again.', n.value);
       token = j.token; await put('token', token); await put('copy'); open();
-    } catch { noServer(() => signIn('', n.value)); }
+    } catch { noServer(() => signIn('', n.value)); } finally { clearTimeout(slow); }
   };
   gate(el('h1', {textContent: 'DV Facility'}), f); (name ? p : n).focus();
 }
