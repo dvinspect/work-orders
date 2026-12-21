@@ -3092,7 +3092,7 @@
     // ---------- Receipts and AI estimates ----------
     const dvCats = ['Materials', 'Tools', 'Fuel', 'Vehicle', 'Equipment rental', 'Meals', 'Office', 'Subcontractor', 'Permits and fees', 'Other'];
     const dvCash = v => (Number(v) || 0).toLocaleString('en-CA', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' });
-    const dvAiOff = () => state.role === 'admin' ? 'The AI is not switched on yet. Ask Claude how to add the key.' : 'The AI is not switched on yet.';
+    const dvAiOff = () => state.role === 'admin' ? 'The AI is not switched on yet. Its key needs to be set on the server.' : 'The AI is not switched on yet.';
     async function dvAskAi(kind, files, text, still) {
       const id = dvId('a'); await dvApi('POST', '/_api/ai', { id, kind, files: files.map(url => ({ url })), text });
       for (const end = Date.now() + 200000; Date.now() < end;) {
@@ -3190,7 +3190,7 @@
     }
     async function dvEstGo() {
       if (!dvEst.photos.length && !dvEst.text.trim()) { showToast('Add a photo or a few words', 'The AI needs something to go on.', 'amber'); return; } if (!dvPeople.loaded) await dvPeopleLoad(); if (!dvPeople.ai) { dvEst.say = dvAiOff(); dvEstShow(); return; }
-      const turn = ++dvEst.turn; Object.assign(dvEst, { busy: true, say: 'Working out the job. This can take up to a minute.' }); dvEstShow();
+      const turn = ++dvEst.turn; Object.assign(dvEst, { busy: true, say: 'Working out the job. This can take a minute or two.' }); dvEstShow();
       try { const r = await dvAskAi('estimate', dvEst.photos, dvEst.text, () => dvEst.turn === turn); if (!r) return; dvEst.r = r; dvEst.say = ''; } catch (e) { if (dvEst.turn !== turn) return; dvEst.say = dvWhy(e); } dvEst.busy = false; dvEstShow();
     }
     function dvEstQuote() {
