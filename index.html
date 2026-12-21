@@ -2711,13 +2711,14 @@
       dvMsgDraw(); dvMsgLoad();
     }
     // ---- messages to employees: a notification on their phone, and in the bell inside the app ----
-    const dvMsg = { title: '', text: '', off: new Set(), staff: null, sent: [], busy: false, id: '', error: '' };
+    const dvMsg = { title: '', text: '', off: new Set(), staff: null, sent: [], busy: false, id: '', error: '', from: '', mail: localStorage.getItem('dv_msg_mail') === '1' };
     async function dvMsgLoad() {
-      try { const r = await dvCall('GET', '/_api/message'); dvMsg.staff = r.staff; dvMsg.sent = r.sent; dvMsg.error = ''; } catch { dvMsg.error = 'The list of employees could not be loaded. Check your signal and open this page again.'; }
+      try { const r = await dvCall('GET', '/_api/message'); dvMsg.staff = r.staff; dvMsg.sent = r.sent; dvMsg.from = r.email; dvMsg.error = ''; } catch { dvMsg.error = 'The list of employees could not be loaded. Check your signal and open this page again.'; }
       dvMsgDraw();
     }
     function dvMsgChosen() { return (dvMsg.staff || []).filter(p => !dvMsg.off.has(p.id)); }
     function dvMsgPick(id, on) { on ? dvMsg.off.delete(id) : dvMsg.off.add(id); dvMsg.id = ''; dvMsgButton(); }
+    function dvMsgMail(on) { dvMsg.mail = on; dvMsg.id = ''; localStorage.setItem('dv_msg_mail', on ? '1' : '0'); dvMsgDraw(); }
     function dvMsgAll(on) { dvMsg.off = new Set(on ? [] : (dvMsg.staff || []).map(p => p.id)); dvMsg.id = ''; dvMsgDraw(); }
     function dvMsgType(key, box) { dvMsg[key] = box.value; dvMsg.id = ''; dvMsgButton(); }
     function dvMsgButton() {
@@ -2739,22 +2740,28 @@
         <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-700">Who gets it</span>
           <span class="flex gap-2"><button type="button" onclick="dvMsgAll(true)" class="px-2.5 py-1 rounded-lg border border-slate-300 text-blue-700 text-xs font-semibold">Everyone</button><button type="button" onclick="dvMsgAll(false)" class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 text-xs font-semibold">No one</button></span></div>
         ${dvMsg.error ? `<p role="alert" class="text-xs text-rose-700">${escapeHtml(dvMsg.error)}</p>` : ''}
-        <div class="grid sm:grid-cols-2 gap-2">${dvMsg.staff ? dvMsg.staff.map(p => `<label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 text-sm cursor-pointer"><input type="checkbox" class="w-5 h-5 shrink-0" ${dvMsg.off.has(p.id) ? '' : 'checked'} data-id="${escapeHtml(p.id)}" onchange="dvMsgPick(this.dataset.id, this.checked)" /><span class="min-w-0"><span class="block font-semibold text-slate-900">${escapeHtml(p.name)}</span><span class="block text-[11px] text-slate-500">${phone(p)}</span></span></label>`).join('') || '<p class="text-xs text-slate-500">Add employees first.</p>' : dvMsg.error ? '' : '<p class="text-xs text-slate-500">Loading…</p>'}</div>
+        <div class="grid sm:grid-cols-2 gap-2">${dvMsg.staff ? dvMsg.staff.map(p => `<label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 text-sm cursor-pointer"><input type="checkbox" class="w-5 h-5 shrink-0" ${dvMsg.off.has(p.id) ? '' : 'checked'} data-id="${escapeHtml(p.id)}" onchange="dvMsgPick(this.dataset.id, this.checked)" /><span class="min-w-0"><span class="block font-semibold text-slate-900">${escapeHtml(p.name)}</span><span class="block text-[11px] text-slate-500">${phone(p)}</span>${dvMsg.mail && dvMsg.from ? `<span class="block text-[11px] text-slate-500 break-all">${p.email ? escapeHtml(p.email) : 'No email address'}</span>` : ''}</span></label>`).join('') || '<p class="text-xs text-slate-500">Add employees first.</p>' : dvMsg.error ? '' : '<p class="text-xs text-slate-500">Loading…</p>'}</div>
+        <label class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 ${dvMsg.from ? 'cursor-pointer' : 'opacity-70'}"><span><span class="block text-sm font-semibold text-slate-900">Also send by email</span><span class="block text-[11px] text-slate-500">${dvMsg.from ? 'Goes to the email of each person ticked above, from ' + escapeHtml(dvMsg.from) : 'Email is not set up on the server yet.'}</span></span>
+          <input id="dvMsgMail" type="checkbox" role="switch" class="sr-only peer" ${dvMsg.mail && dvMsg.from ? 'checked' : ''} ${dvMsg.from ? '' : 'disabled'} onchange="dvMsgMail(this.checked)" /><span aria-hidden="true" class="relative w-11 h-6 shrink-0 rounded-full bg-slate-300 peer-checked:bg-blue-900 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5"></span></label>
         <button id="dvMsgSend" type="button" onclick="dvMsgSend()" class="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-blue-900 text-white text-sm font-semibold disabled:opacity-50"></button>
-        ${dvMsg.sent.length ? `<details ${dvMsg.open ? 'open' : ''} ontoggle="dvMsg.open = this.open"><summary class="text-xs font-semibold text-slate-700 cursor-pointer py-1">Last messages sent</summary><div class="divide-y divide-slate-100">${dvMsg.sent.map(m => `<div class="py-2.5 text-xs"><div class="flex justify-between gap-2"><b class="text-slate-900">${escapeHtml(m.title)}</b><span class="text-slate-500 shrink-0">${escapeHtml(new Date(m.at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</span></div><div class="text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div><div class="text-[11px] text-slate-500 mt-0.5">From ${escapeHtml(m.from)} to ${m.people.map(p => escapeHtml(p.name) + (p.devices ? '' : ' (app only)')).join(', ')}</div></div>`).join('')}</div></details>` : ''}`;
+        ${dvMsg.sent.length ? `<details ${dvMsg.open ? 'open' : ''} ontoggle="dvMsg.open = this.open"><summary class="text-xs font-semibold text-slate-700 cursor-pointer py-1">Last messages sent</summary><div class="divide-y divide-slate-100">${dvMsg.sent.map(m => `<div class="py-2.5 text-xs"><div class="flex justify-between gap-2"><b class="text-slate-900">${escapeHtml(m.title)}</b><span class="text-slate-500 shrink-0">${escapeHtml(new Date(m.at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</span></div><div class="text-slate-700 whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div><div class="text-[11px] text-slate-500 mt-0.5">From ${escapeHtml(m.from)} to ${m.people.map(p => escapeHtml(p.name) + dvMsgHow(p)).join(', ')}</div></div>`).join('')}</div></details>` : ''}`;
       dvMsgButton();
       const now = key && document.getElementById(key); if (now) { now.focus(); if (at !== null) try { now.setSelectionRange(at, at); } catch { } }
+    }
+    function dvMsgHow(p) {
+      const how = [p.devices ? 'phone' : '', { sent: 'email', waiting: 'email on its way', failed: 'email could not be delivered' }[p.mail] || ''].filter(Boolean);
+      return ` (${how.length ? how.join(', ') : 'app only'})`;
     }
     async function dvMsgSend() {
       if (dvMsg.busy) return; const to = dvMsgChosen().map(p => p.id); if (!to.length || !dvMsg.text.trim()) return;
       dvMsg.id = dvMsg.id || 'm' + Date.now() + '-' + Math.random().toString(36).slice(2, 10); // trying again after a lost signal never sends it twice
       dvMsg.busy = true; dvMsgButton();
       try {
-        const r = await dvCall('POST', '/_api/message', JSON.stringify({ id: dvMsg.id, title: dvMsg.title, text: dvMsg.text, to }));
+        const r = await dvCall('POST', '/_api/message', JSON.stringify({ id: dvMsg.id, title: dvMsg.title, text: dvMsg.text, to, email: !!(dvMsg.mail && dvMsg.from) }));
         if (r.refused) { showToast('Not sent', r.message + '.', 'amber'); return; }
-        const rang = r.people.filter(p => p.devices).length, quiet = r.people.filter(p => !p.devices).map(p => p.name);
-        showToast('Message sent', (rang ? `Sent to the phone of ${rang} ${rang === 1 ? 'person' : 'people'}. ` : '') + (quiet.length ? `${quiet.join(', ')} will see it only when they open the app.` : ''), rang ? 'green' : 'amber');
-        Object.assign(dvMsg, { title: '', text: '', id: '' }); await dvMsgLoad();
+        const mailed = r.people.filter(p => p.mailed).length, rang = r.people.filter(p => p.devices).length, quiet = r.people.filter(p => !p.devices && !p.mailed).map(p => p.name);
+        showToast('Message sent', (rang ? `Sent to the phone of ${rang} ${rang === 1 ? 'person' : 'people'}. ` : '') + (mailed ? `Emailing ${mailed} ${mailed === 1 ? 'person' : 'people'}. ` : '') + (quiet.length ? `${quiet.join(', ')} will see it only when they open the app.` : ''), rang || mailed ? 'green' : 'amber');
+        Object.assign(dvMsg, { title: '', text: '', id: '' }); await dvMsgLoad(); if (mailed) setTimeout(dvMsgLoad, 8000);
       } catch { showToast('Not sent yet', 'The server did not answer. Your message is still here, so press Send again.', 'amber'); }
       finally { dvMsg.busy = false; dvMsgButton(); }
     }

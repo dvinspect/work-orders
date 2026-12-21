@@ -195,7 +195,7 @@ async function follow() {
   }
 }
 
-window.dvNotifs = () => (state.notifications || []).filter(n => dvMe.role === 'staff' ? n.to === dvMe.name : !n.to);
+window.dvNotifs = () => (state.notifications || []).filter(n => dvMe.role === 'staff' ? n.to === dvMe.name : !n.to || n.to === dvMe.name);
 window.dvCall = call;
 window.dvSignOut = async () => {
   if (window.dvUnsent && dvUnsent()) { await send(); if (dvUnsent()) { showToast('Not saved yet', 'Some changes are still waiting to be sent. Sign out once they are saved.', 'amber'); return; } }
