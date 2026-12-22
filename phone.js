@@ -15,6 +15,7 @@ const b = t => el('b', {textContent: t});
 function steps() {
   const share = el('span', {className: 'share', textContent: '⬆︎', title: 'Share'});
   if (ios) return el('ol', {}, step(1, 'Tap ', b('Share'), ' ', share, '. If you do not see it, tap ', b('•••'), ' first.'), step(2, 'Scroll down and tap ', b('Add to Home Screen'), '.'), step(3, 'Tap ', b('Add'), ', then open DV Facility from your home screen.'));
+  if (/SamsungBrowser/i.test(ua)) return el('ol', {}, step(1, 'Tap the menu with ', b('three lines'), ' at the bottom right.'), step(2, 'Tap ', b('Add page to'), ', then ', b('Home screen'), '.'), step(3, 'Open DV Facility from your home screen.'));
   return el('ol', {}, step(1, 'Tap the menu ', b('⋮'), ' in the corner of your browser.'), step(2, 'Tap ', b('Install app'), ' or ', b('Add to Home screen'), '.'), step(3, 'Open DV Facility from your home screen.'));
 }
 async function install(force) {
