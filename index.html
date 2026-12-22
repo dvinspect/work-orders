@@ -14,20 +14,31 @@
   <link rel="apple-touch-icon" href="apple-icon.png" />
   <meta name="theme-color" content="#1e3a8a" />
   <title>DV Facility — Work Orders, Quotes &amp; Field Management</title>
-  <script src="vendor/tailwind-3.4.17.js"></script>
+  <script>
+    // The look and colour somebody chose, put on before anything is drawn so the page never flashes white.
+    (() => {
+      const dim = matchMedia('(prefers-color-scheme: dark)');
+      window.dvTheme = t => {
+        try { t ? localStorage.setItem('dv_theme', t) : t = localStorage.getItem('dv_theme'); } catch { }
+        const [look, tint] = String(t || 'light:blue').split(':'), d = document.documentElement; d.dataset.look = look === 'auto' ? (dim.matches ? 'dark' : 'light') : look; d.dataset.tint = tint || 'blue';
+        const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d.dataset.look === 'dark' ? '#0b1220' : { green: '#065f46', purple: '#5b21b6', orange: '#c2410c', red: '#9f1239' }[tint] || '#1e3a8a'; return `${look}:${tint || 'blue'}`;
+      };
+      dvTheme(); dim.addEventListener('change', () => dvTheme());
+    })();
+  </script>
   <script src="vendor/lucide.min.js"></script>
   <script src="boot.js"></script>
   <script src="app.js"></script>
   <script src="phone.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <style>
     * { box-sizing: border-box; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
+      background-color: rgb(var(--page, 241 245 249));
+      color: rgb(var(--t-slate-900, 15 23 42));
       margin: 0;
     }
     .sidebar-scroll::-webkit-scrollbar { width: 4px; }
@@ -61,7 +72,29 @@
       }
       .no-print { display: none !important; }
     }
-      /* ---- phones ---- */
+      /* ---- everywhere ---- */
+    .fixed > .absolute.inset-0[onclick], #sidebarBackdrop { background-color: rgb(2 6 23 / .55) !important; }
+    html:has(body > .fixed.inset-0[id]:not(.hidden)) { overflow: hidden; } /* the page behind a popup stays still */
+    .fixed.inset-0 .overflow-y-auto { overscroll-behavior: contain; }
+    @media (hover: none) { .card-hover:hover { transform: none; box-shadow: none; } }
+    @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+    .dvSpin { border-radius: 50%; border: 4px solid rgb(var(--b-slate-200, 226 232 240)); border-top-color: rgb(var(--b-blue-900, 30 58 138)); animation: dvSpin 1s linear infinite; }
+    @keyframes dvSpin { to { transform: rotate(360deg); } }
+    #dvMicBox { position: fixed; z-index: 95; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #dvMicBox.hidden { display: none; }
+    #dvMicBtns { display: flex; gap: 6px; }
+    #dvMicBox button { width: 46px; height: 46px; min-height: 0; border-radius: 50%; border: 2px solid #fff; background: rgb(var(--b-blue-900, 30 58 138)); color: #fff; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px #0006; cursor: grab; touch-action: none; transition: transform .7s; }
+    #dvMicBox button[hidden] { display: none; }
+    #dvMicBox button svg { width: 20px; height: 20px; pointer-events: none; }
+    #dvMicBox button[data-mode=improve] { width: auto; padding: 0 14px 0 11px; gap: 4px; border-radius: 23px; background: #6d28d9; }
+    #dvMicBox button b { font-size: 14px; }
+    #dvMicBox.hold button { transform: scale(.8); }
+    #dvMicBox[data-state=listen] button { background: #be123c; animation: dvPulse 1.2s infinite; }
+    #dvMicBox[data-state=work] button { opacity: .65; }
+    #dvMicBox:is([data-state=listen], [data-state=work])[data-mode=dictate] [data-mode=improve], #dvMicBox:is([data-state=listen], [data-state=work])[data-mode=improve] [data-mode=dictate] { display: none; }
+    @keyframes dvPulse { 50% { box-shadow: 0 0 0 9px #be123c44; } }
+    #dvMicSay { max-width: 230px; padding: 7px 12px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 14px; line-height: 1.35; box-shadow: 0 3px 12px #0005; }
+    /* ---- phones ---- */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     button, a, label, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     @media (max-width: 1023px) {
@@ -119,6 +152,7 @@
       .fixed[id] button.dvSmall, #mainContent button.dvSmall { min-height: 0; }
     }
   </style>
+  <link rel="stylesheet" href="vendor/app.css" />
 </head>
 <body class="dvWait min-h-screen flex flex-col">
 
@@ -612,6 +646,7 @@
       state.activeView = view;
       toggleSidebar(false);
       render();
+      window.scrollTo(0, 0);
     }
 
     function renderSidebar() {
@@ -868,6 +903,7 @@
         return matchStatus && matchQ;
       });
 
+      const jobKey = [q, state.statusFilter, state.filterUninvoiced].join('|'); if (window._jobKey !== jobKey) { window._jobKey = jobKey; window._jobMax = 40; }
       el.innerHTML = `
         <div class="space-y-4 relative ${window.dvToolsOpen ? 'dvOpen' : ''}" id="dvJobs">
           <!-- Toolbar -->
@@ -946,7 +982,7 @@
             </div>
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              ${filtered.map(wo => `
+              ${filtered.slice(0, window._jobMax).map(wo => `
                 <article class="bg-white rounded-2xl border border-slate-200 border-t-4 ${statusAccentBorder(wo.status)} shadow-sm flex flex-col overflow-hidden card-hover">
                   <div class="p-4 flex-1 space-y-3">
                     <!-- Title + Status -->
@@ -1023,6 +1059,7 @@
                 </article>
               `).join('')}
             </div>
+            ${filtered.length > window._jobMax ? `<button onclick="window._jobMax+=40;const y=window.scrollY;render();window.scrollTo(0,y)" class="w-full mt-5 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold">Show more jobs (${filtered.length - window._jobMax} left)</button>` : ''}
           `}
           </div>
         </div>
@@ -2753,30 +2790,32 @@
       `;
     }
 
+    // ---------- Employees: each name opens to show the person's picture and details ----------
+    const dvStaffOpen = new Set();
+    function dvStaffEdit(i) {
+      const e = state.employees[i];
+      openInlineEditor('Edit Employee', [{ key: 'name', label: 'Name', value: e.name }, { key: 'email', label: 'Email', value: e.email }, { key: 'role', label: 'Role', value: e.role }, { key: 'password', label: 'New password (leave empty to keep the current one)', value: '' }], v => { if (!v.password) delete v.password; if (v.name) Object.assign(e, v); });
+    }
+    function dvStaffAdd() {
+      const v = id => document.getElementById(id).value.trim(), name = v('newEmpName'), email = v('newEmpEmail'), password = v('newEmpPass');
+      if (!name || !email) { showToast('Missing details', 'Enter a name and an email.', 'amber'); return; } if (password.length < 10) { showToast('Password too short', 'Use at least 10 characters.', 'amber'); return; }
+      state.employees.push({ id: 'e' + Date.now(), name, email, password, role: 'Technician', active: true }); persistState(); render(); showToast('Login created', `${name} can sign in with ${email}.`, 'green');
+    }
+    function dvStaffRow(e, i) {
+      const p = { ...(e.profile || {}), ...(dvPeople.people.find(x => x.name === e.name) || {}), name: e.name }, jobs = state.workOrders.filter(w => w.employee === e.name && !['Completed', 'Cancelled'].includes(w.status)).length;
+      const line = (label, value, call) => value ? `<div class="flex items-center justify-between gap-3 py-2.5"><div class="min-w-0"><div class="text-xs text-slate-500">${label}</div><div class="text-sm font-medium text-slate-900 break-words whitespace-pre-wrap">${escapeHtml(value)}</div></div>${call && dvDial(value) ? `<span class="flex gap-2 shrink-0"><a href="tel:${dvDial(value)}" class="${dvPlain}">Call</a><a href="${dvSmsLink(dvDial(value), '')}" class="${dvPlain}">Text</a></span>` : ''}</div>` : '';
+      const none = !p.photo && !p.phone && !p.title && !p.about && !p.emergencyName && !p.emergencyPhone;
+      return `<details data-id="${escapeHtml(e.id)}" ${dvStaffOpen.has(e.id) ? 'open' : ''} ontoggle="this.open?dvStaffOpen.add(this.dataset.id):dvStaffOpen.delete(this.dataset.id)" class="group rounded-xl border border-slate-200 overflow-hidden">
+        <summary class="flex items-center gap-3 p-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-slate-50">${dvFace(p)}<span class="min-w-0 flex-1"><span class="block font-bold text-base text-slate-900 truncate">${escapeHtml(e.name)}</span><span class="block text-sm text-slate-500 truncate">${escapeHtml(p.title || e.role || 'Staff')}${e.active === false ? ', disabled' : e.loginSet ? '' : ', no password yet'}</span></span><i data-lucide="chevron-down" class="w-5 h-5 text-slate-500 shrink-0 transition-transform group-open:rotate-180"></i></summary>
+        <div class="px-4 pb-4 pt-3 border-t border-slate-100"><div class="flex justify-center pb-2">${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(e.name)}" class="w-32 h-32 rounded-full object-cover bg-slate-200" />` : dvFace(p, 'w-32 h-32 text-4xl')}</div>
+          <div class="divide-y divide-slate-100">${line('Phone', p.phone, true)}${line('Login email', e.email)}${line('Role', e.role)}${line('Job title', p.title)}${line('About', p.about)}${line('Emergency contact', p.emergencyName)}${line('Emergency phone', p.emergencyPhone, true)}${line('Open jobs', String(jobs))}${line('Signing in', e.active === false ? 'Disabled' : e.loginSet ? 'Can sign in' : 'No password yet')}</div>
+          ${none ? '<p class="text-sm text-slate-500 py-2">This person has not filled in their profile yet. They can do it under More, then their name.</p>' : ''}
+          <div class="flex flex-wrap gap-2 pt-3"><button onclick="dvStaffEdit(${i})" class="${dvPlain}">Edit</button><button onclick="state.employees[${i}].active=state.employees[${i}].active===false;persistState();render()" class="${dvPlain}">${e.active === false ? 'Let them sign in again' : 'Disable'}</button>${dvPeople.people.some(x => x.name === e.name && x.key !== dvPeople.me) ? `<button data-name="${escapeHtml(e.name)}" onclick="dvTalkOpen({to:dvPeople.people.find(p=>p.name===this.dataset.name).key})" class="${dvPlain}">Message</button>` : ''}</div></div></details>`;
+    }
     function renderEmployees(el) {
-      el.innerHTML = `
-        <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-          <h2 class="font-bold text-base">Employees / Staff Accounts</h2>
-          <div class="space-y-2">
-            ${state.employees.map((e, i) => `
-              <div class="p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div><div class="font-bold text-sm text-slate-900">${escapeHtml(e.name)}</div><div class="text-slate-500">${escapeHtml(e.email)} • ${escapeHtml(e.role)} • ${e.loginSet ? '<span class="text-emerald-700 font-semibold">Can sign in</span>' : 'No password yet'}</div></div>
-                <div class="flex items-center gap-2">
-                  <button onclick="openInlineEditor('Edit Employee',[{key:'name',label:'Name',value:state.employees[${i}].name},{key:'email',label:'Email',value:state.employees[${i}].email},{key:'role',label:'Role',value:state.employees[${i}].role},{key:'password',label:'New password (leave empty to keep the current one)',value:''}],v=>{if(!v.password)delete v.password;if(v.name)Object.assign(state.employees[${i}],v);})" class="px-2.5 py-1 rounded-lg border border-slate-300 text-blue-700 font-semibold hover:bg-blue-50">Edit</button>
-                  <button onclick="state.employees[${i}].active=!state.employees[${i}].active; persistState(); render();" class="px-3 py-1 rounded-full font-semibold ${e.active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">${e.active ? 'Active' : 'Disabled'}</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-          <div class="flex flex-wrap gap-2 pt-2">
-            <input id="newEmpName" placeholder="Staff name" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-            <input id="newEmpEmail" placeholder="Login email" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-            <input id="newEmpPass" type="password" autocomplete="new-password" placeholder="Password (10 or more)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-            <button onclick="const n=document.getElementById('newEmpName').value.trim(); const em=document.getElementById('newEmpEmail').value.trim(); const pw=document.getElementById('newEmpPass').value.trim(); if(pw.length<10){showToast('Password too short','Use at least 10 characters.','amber');return;} if(n&&em){state.employees.push({id:'e'+Date.now(),name:n,email:em,password:pw,role:'Technician',active:true}); persistState(); render(); showToast('Staff Account Created', n+' can log in with '+em);}" class="px-4 py-2 rounded-lg bg-blue-900 text-white text-xs font-semibold">Create Staff Login</button>
-          </div>
-          <p class="text-[11px] text-slate-400">Staff see only their own jobs. To let someone sign in, click <b>Edit</b> and give them a password. Changing a password, or setting someone to Disabled, signs them out.</p>
-        </div>
-      `;
+      el.innerHTML = `<div class="max-w-3xl mx-auto space-y-4"><div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3"><h2 class="font-bold text-lg text-slate-900">Employees</h2><p class="text-sm text-slate-500">Tap a name to see their picture and details.</p>${state.employees.map(dvStaffRow).join('') || '<p class="text-sm text-slate-500">No employees yet.</p>'}</div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3"><h2 class="font-bold text-lg text-slate-900">Add an employee</h2><div class="grid sm:grid-cols-3 gap-3"><label class="block text-sm font-semibold text-slate-700">Name<input id="newEmpName" class="${dvField}" /></label><label class="block text-sm font-semibold text-slate-700">Login email<input id="newEmpEmail" type="email" autocapitalize="none" class="${dvField}" /></label><label class="block text-sm font-semibold text-slate-700">Password<input id="newEmpPass" type="password" autocomplete="new-password" placeholder="10 or more characters" class="${dvField}" /></label></div><button onclick="dvStaffAdd()" class="${dvMain}">Create login</button>
+        <p class="text-sm text-slate-500">Staff see only their own jobs. Changing a password, or disabling someone, signs them out.</p></div></div>`; dvIcons(); if (!dvPeople.loaded) dvPeopleLoad().then(() => { if (state.activeView === 'employees' && dvPeople.loaded && !el.contains(document.activeElement)) renderEmployees(el); });
     }
 
     function dvAdminEditor(i) {
@@ -2889,9 +2928,10 @@
       for (const b of document.querySelectorAll('[data-chat-badge]')) { b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); }
       const me = dvWho(dvPeople.me), av = document.getElementById('userAvatar');
       if (av && me) av.innerHTML = me.photo ? `<img src="${escapeHtml(me.photo)}" alt="" class="w-full h-full rounded-full object-cover" />` : escapeHtml(dvInitials(me.name));
+      if (dvPeople.theme && !dvThemeBusy) dvTheme(dvPeople.theme);
       if (state.activeView === 'messages') dvChatsDraw();
     }
-    window.dvChatChanged = async v => { if (v === dvPeople.v && dvPeople.loaded) return; await dvPeopleLoad(); if (dvTalk.open) dvTalkLoad(); };
+    window.dvChatChanged = async v => { if (v === dvPeople.v && dvPeople.loaded) return; await dvPeopleLoad(); if (dvTalk.open) dvTalkLoad(); if (state.role === 'admin' && dvEst.jobs) dvEstLoad(); };
 
     // ---- the list of conversations ----
     const dvChatName = c => c.kind === 'dm' ? (dvWho(c.members.find(k => k !== dvPeople.me)) || { name: 'Former colleague' }).name : c.title;
@@ -3052,7 +3092,7 @@
     function dvTalkDelete(id) { showAppConfirm('Delete this message?', 'It disappears for everybody in the conversation.', async () => { try { await dvApi('POST', '/_api/chat/delete', { id }); await dvTalkLoad(); } catch (e) { showToast('Not deleted', dvWhy(e), 'amber'); } }, 'Delete'); }
     async function dvPlay(url) {
       const d = document.createElement('dialog'); d.className = 'bg-black text-white p-0 rounded-xl w-[min(96vw,900px)] max-h-[94vh]'; d.style.margin = 'auto';
-      d.innerHTML = `<div class="flex items-center justify-between gap-2 p-2"><span data-say class="px-2 text-sm">Loading video…</span><span class="flex gap-2"><a data-save class="hidden px-3 py-2 rounded-lg bg-white/15 text-sm font-semibold" download="DV Facility video.mp4">Save</a><button data-shut class="px-3 py-2 rounded-lg bg-white/15 text-sm font-semibold">Close</button></span></div><div data-spot></div>`;
+      d.innerHTML = `<div class="flex items-center justify-between gap-2 p-2"><span data-say class="px-2 text-sm">Loading video…</span><span class="flex gap-2"><a data-save class="hidden px-3 py-2 rounded-lg bg-slate-700 text-sm font-semibold" download="DV Facility video.mp4">Save</a><button data-shut class="px-3 py-2 rounded-lg bg-slate-700 text-sm font-semibold">Close</button></span></div><div data-spot></div>`;
       let link = '', shut = false; const say = d.querySelector('[data-say]'); d.querySelector('[data-shut]').onclick = () => d.close(); d.onclose = () => { shut = true; d.remove(); if (link) URL.revokeObjectURL(link); }; document.body.append(d); d.showModal();
       try {
         const r = await (window.dvHosted ? dvFetch(url) : fetch(url)); if (!r.ok) throw new Error('status'); const all = +r.headers.get('Content-Length') || 0, rd = r.body.getReader(), parts = []; let n = 0;
@@ -3060,6 +3100,20 @@
         link = URL.createObjectURL(new Blob(parts, { type: r.headers.get('Content-Type') || 'video/mp4' })); const v = document.createElement('video'); Object.assign(v, { controls: true, autoplay: true, playsInline: true }); v.style.cssText = 'width:100%;max-height:78vh;display:block'; v.onerror = () => { say.textContent = 'This device cannot play this kind of video. Tap Save to keep it.'; }; v.src = link;
         d.querySelector('[data-spot]').append(v); say.textContent = ''; const s = d.querySelector('[data-save]'); s.href = link; s.classList.remove('hidden');
       } catch { say.textContent = 'The video could not be loaded. Check your signal and try again.'; }
+    }
+
+    // ---- themes ----
+    let dvThemeBusy = false;
+    const dvLooks = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['auto', 'Same as phone', 'smartphone'], ['sun', 'Bright sun', 'sun-medium']], dvTints = [['blue', 'Blue', '#1e3a8a'], ['green', 'Green', '#065f46'], ['purple', 'Purple', '#5b21b6'], ['orange', 'Orange', '#c2410c'], ['red', 'Red', '#9f1239']];
+    async function dvThemePick(look, tint) {
+      const now = dvTheme().split(':'), t = dvTheme(`${look || now[0]}:${tint || now[1]}`); dvThemeBusy = true; dvThemeDraw();
+      try { await dvApi('POST', '/_api/profile/look', { theme: t }); dvPeople.theme = t; } catch { showToast('Kept on this device only', 'The server could not be reached.', 'amber'); } finally { dvThemeBusy = false; }
+    }
+    function dvThemeDraw() {
+      const el = document.getElementById('dvThemes'); if (!el) return; const [look, tint] = dvTheme().split(':'), on = 'border-blue-900 ring-2 ring-blue-600', off = 'border-slate-200';
+      el.innerHTML = `<h3 class="font-bold text-lg text-slate-900">Theme</h3><div class="grid grid-cols-2 gap-2">${dvLooks.map(([k, n, i]) => `<button aria-pressed="${k === look}" onclick="dvThemePick('${k}')" class="flex items-center gap-2.5 px-3 min-h-[52px] rounded-xl border bg-white text-slate-900 text-sm font-semibold ${k === look ? on : off}"><i data-lucide="${i}" class="w-5 h-5 shrink-0"></i>${n}</button>`).join('')}</div>
+        <div class="grid grid-cols-5 gap-2">${dvTints.map(([k, n, col]) => `<button aria-pressed="${k === tint}" onclick="dvThemePick('','${k}')" class="flex flex-col items-center gap-1.5 py-2.5 rounded-xl border bg-white text-slate-900 text-xs font-semibold ${k === tint ? on : off}"><span class="w-8 h-8 rounded-full" style="background:${col}"></span>${n}</button>`).join('')}</div><p class="text-sm text-slate-500">Bright sun has the strongest contrast, for reading outside. Your theme follows you to every device.</p>
+        <label class="flex items-center justify-between gap-3 pt-4 border-t border-slate-200 text-sm cursor-pointer"><span><span class="block font-semibold text-slate-900">Microphone on text boxes</span><span class="block text-slate-500">Tap it to speak, drag to move it, hold to put it away.</span></span><input type="checkbox" role="switch" class="w-6 h-6 shrink-0" ${dvMicOn() ? 'checked' : ''} onchange="localStorage.setItem('dv_mic', this.checked ? 'on' : 'off'); if (this.checked) localStorage.removeItem('dv_mic_at')" /></label>`; dvIcons();
     }
 
     // ---- profiles ----
@@ -3079,7 +3133,7 @@
         <div class="flex gap-2"><label class="${dvPlain} cursor-pointer"><i data-lucide="camera" class="w-4 h-4"></i>${d.photo ? 'Change picture' : 'Add picture'}<input type="file" accept="image/*" class="sr-only" onchange="dvProfPic(this)" /></label>${d.photo ? `<button onclick="dvProf.d.photo='';dvProfSave()" class="${dvPlain}">Remove</button>` : ''}</div></div>
         ${f('title', 'Job title', 60, 'e.g. Plumber')}${f('phone', 'Phone', 40, 'e.g. 780-555-0100', 'tel')}<label class="block text-sm font-semibold text-slate-700">About me<textarea rows="3" maxlength="400" oninput="dvProf.d.about=this.value" placeholder="Skills, tickets, languages" class="${dvField}">${escapeHtml(d.about || '')}</textarea></label>
         <p class="text-sm text-slate-500">Everyone in the company can see the details above.</p><div class="pt-4 border-t border-slate-200 space-y-4"><h3 class="font-bold text-slate-900">Emergency contact</h3><p class="text-sm text-slate-500">Only you and the administrators can see this.</p>${f('emergencyName', 'Name', 80)}${f('emergencyPhone', 'Phone', 40, '', 'tel')}</div>
-        <button id="dvProfGo" onclick="dvProfSave()" class="${dvMain} w-full">Save profile</button></div>`; dvIcons();
+        <button id="dvProfGo" onclick="dvProfSave()" class="${dvMain} w-full">Save profile</button></div><div id="dvThemes" class="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-5 space-y-4 mt-4"></div>`; dvIcons(); dvThemeDraw();
     }
     async function dvProfPic(input) {
       const f = input.files[0]; if (!f) return; showToast('Adding your picture', 'One moment…');
@@ -3165,39 +3219,58 @@
     }
     function dvReceiptDelete() { const id = dvRc.d.id; showAppConfirm('Delete this receipt?', 'It is removed from the app. Parts already added to a job stay there.', () => { state.expenses = state.expenses.filter(x => x.id !== id); dvSheetClose('dvReceipt'); persistState(); render(); }, 'Delete'); }
 
-    // ---- estimate from photos (administrators) ----
-    const dvEst = { photos: [], text: '', client: '', location: '', contact: {}, busy: false, say: '', r: null, turn: 0 };
+    // ---- estimate from photos (administrators): made on the server, so nobody has to wait on this page ----
+    const dvEst = { photos: [], text: '', extra: {}, busy: false, say: '', jobs: null, open: '' };
+    const dvSum = r => r.items.reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.rate) || 0), 0);
+    async function dvEstLoad() { if (state.role !== 'admin') return; try {
+        const was = new Map((dvEst.jobs || []).map(j => [j.id, j.state])), busy = s => s === 'waiting' || s === 'working'; dvEst.jobs = (await dvApi('GET', '/_api/ai')).jobs;
+        for (const j of dvEst.jobs) if (busy(was.get(j.id)) && !busy(j.state)) { showToast(j.result ? 'Your estimate is ready' : 'The estimate did not work', j.result ? `${j.result.title}, ${dvCash(dvSum(j.result))}. Open it under AI Estimate.` : j.message, j.result ? 'green' : 'amber'); if (state.activeView === 'estimate' && !dvEst.open) dvEst.open = j.id; }
+      } catch { } dvEstList(); }
     function renderEstimate(el) {
-      const r = dvEst.r, sum = r ? r.items.reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.rate) || 0), 0) : 0;
-      el.innerHTML = `<div class="max-w-3xl mx-auto space-y-4"><div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4"><p class="text-sm text-slate-600">Add photos of the job and say what is needed. The AI drafts the labour, materials and price for you to check.</p>
-        <div class="flex flex-wrap gap-2">${dvEst.photos.map((u, i) => `<div class="relative"><img src="${escapeHtml(u)}" alt="Job photo" class="w-24 h-24 rounded-xl object-cover bg-slate-100" /><button aria-label="Remove photo" onclick="dvEst.photos.splice(${i},1);render()" class="dvSmall absolute -top-1.5 -right-1.5 w-7 h-7 rounded-full bg-slate-900 text-white font-bold">×</button></div>`).join('')}${dvEst.photos.length < 8 ? `<label class="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 text-slate-600 text-sm font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer"><i data-lucide="camera" class="w-6 h-6"></i>Add photo<input type="file" accept="image/*" multiple class="sr-only" onchange="dvEstAdd(this)" /></label>` : ''}</div>
-        <label class="block text-sm font-semibold text-slate-700">What needs doing?<textarea rows="4" maxlength="4000" oninput="dvEst.text=this.value" placeholder="e.g. Replace the water-damaged drywall, about 4 by 8 feet, then prime and paint the whole wall." class="${dvField}">${escapeHtml(dvEst.text)}</textarea></label>
-        <button onclick="dvEstGo()" ${dvEst.busy ? 'disabled' : ''} class="${dvMain} w-full"><i data-lucide="calculator" class="w-5 h-5"></i>${dvEst.busy ? 'Working…' : r ? 'Make a new estimate' : 'Make an estimate'}</button><p id="dvEstSay" role="status" class="text-sm font-medium text-slate-700 ${dvEst.say ? '' : 'hidden'}">${escapeHtml(dvEst.say)}</p></div>
-        ${r ? `<div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4"><div><h2 class="text-lg font-bold text-slate-900">${escapeHtml(r.title)}</h2><p class="text-sm text-slate-700 mt-1">${escapeHtml(r.scope)}</p></div><div class="rounded-xl bg-slate-50 border border-slate-200 p-4"><div class="text-sm text-slate-500">Before GST</div><div class="text-3xl font-bold tabular-nums">${dvCash(sum)}</div><div class="text-sm text-slate-600">Likely between ${dvCash(r.low)} and ${dvCash(r.high)}</div></div>
-          <div class="divide-y divide-slate-100 text-sm">${r.items.map(i => `<div class="flex justify-between gap-3 py-2"><span class="min-w-0"><span class="block font-medium text-slate-900 break-words">${escapeHtml(i.desc)}</span><span class="block text-slate-500">${escapeHtml(i.kind)}, ${Number(i.qty)} ${escapeHtml(i.unit)}${i.unit === 'hour' && Number(i.qty) !== 1 ? 's' : ''} at ${dvCash(i.rate)}</span></span><span class="font-semibold tabular-nums shrink-0">${dvCash(i.qty * i.rate)}</span></div>`).join('')}</div>
-          ${[['Check on site first', r.check], ['Taken for granted', r.assumptions]].filter(x => x[1].length).map(([t, l]) => `<div><h3 class="font-bold text-sm">${t}</h3><ul class="list-disc pl-5 text-sm text-slate-700 space-y-1 mt-1">${l.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>`).join('')}
-          <p class="text-sm text-amber-950 bg-amber-50 border border-amber-200 rounded-xl p-3">This is an AI guess, not a quote. Check sizes and prices before a client sees it.</p><button onclick="dvEstQuote()" class="${dvMain} w-full">Turn into a draft quotation</button></div>` : ''}</div>`; dvIcons();
+      el.innerHTML = `<div class="max-w-3xl mx-auto space-y-4"><div id="dvEstForm" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4"></div><div id="dvEstJobs" class="space-y-3"></div></div>`; dvEstForm(); dvEstList(); if (!dvEst.jobs) dvEstLoad();
+    }
+    function dvEstForm() {
+      const el = document.getElementById('dvEstForm'); if (!el) return;
+      el.innerHTML = `<p class="text-sm text-slate-600">Add photos of the job and say what is needed. The AI works on it in the background, and you get a notification when it is ready.</p>${dvEst.extra.client ? `<div class="flex items-center justify-between gap-2 text-sm rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><span class="min-w-0 truncate">For ${escapeHtml([dvEst.extra.client, dvEst.extra.location].filter(Boolean).join(', '))}</span><button onclick="dvEst.extra={};dvEstForm()" class="font-semibold text-blue-700">Clear</button></div>` : ''}
+        <div class="flex flex-wrap gap-2">${dvEst.photos.map((u, i) => `<div class="relative"><img src="${escapeHtml(u)}" alt="Job photo" class="w-24 h-24 rounded-xl object-cover bg-slate-100" /><button aria-label="Remove photo" onclick="dvEst.photos.splice(${i},1);dvEstForm()" class="dvSmall absolute -top-1.5 -right-1.5 w-7 h-7 rounded-full bg-slate-900 text-white font-bold">×</button></div>`).join('')}${dvEst.photos.length < 8 ? `<label class="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 text-slate-600 text-sm font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer"><i data-lucide="camera" class="w-6 h-6"></i>Add photo<input type="file" accept="image/*" multiple class="sr-only" onchange="dvEstAdd(this)" /></label>` : ''}</div>
+        <label class="block text-sm font-semibold text-slate-700">What needs doing?<textarea id="dvEstText" rows="4" maxlength="4000" oninput="dvEst.text=this.value" placeholder="e.g. Replace the water-damaged drywall, about 4 by 8 feet, then prime and paint the whole wall." class="${dvField}">${escapeHtml(dvEst.text)}</textarea></label>
+        <button onclick="dvEstGo()" ${dvEst.busy ? 'disabled' : ''} class="${dvMain} w-full"><i data-lucide="calculator" class="w-5 h-5"></i>${dvEst.busy ? 'Sending…' : 'Make an estimate'}</button><p role="status" class="text-sm font-medium text-slate-700 ${dvEst.say ? '' : 'hidden'}">${escapeHtml(dvEst.say)}</p>`; dvIcons();
+    }
+    function dvEstList() {
+      const el = document.getElementById('dvEstJobs'); if (!el) return; const jobs = dvEst.jobs || [];
+      el.innerHTML = (jobs.length ? '<h2 class="font-bold text-lg text-slate-900 pt-2">Your estimates</h2>' : '') + jobs.map(j => {
+        const r = j.result, wait = j.state === 'waiting' || j.state === 'working', open = dvEst.open === j.id, title = r ? r.title : j.extra.client || j.text.slice(0, 60) || 'Estimate from photos';
+        return `<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><button data-id="${escapeHtml(j.id)}" aria-expanded="${open}" onclick="dvEst.open=dvEst.open===this.dataset.id?'':this.dataset.id;dvEstList()" class="w-full flex items-center gap-3 p-4 text-left">${wait ? '<span class="dvSpin w-10 h-10 shrink-0"></span>' : `<span class="w-10 h-10 rounded-full shrink-0 inline-flex items-center justify-center ${r ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}"><i data-lucide="${r ? 'check' : 'x'}" class="w-5 h-5"></i></span>`}<span class="min-w-0 flex-1"><span class="block font-semibold text-slate-900 truncate">${escapeHtml(title)}</span><span class="block text-sm text-slate-500">${wait ? 'Working on it. You can leave this page.' : r ? dvClock(j.at) : 'Did not work'}</span></span>${r ? `<span class="font-bold tabular-nums">${dvCash(dvSum(r))}</span>` : ''}</button>${open ? `<div class="px-4 pb-4 space-y-4 border-t border-slate-100 pt-4">${r ? dvEstResult(j) : `<p class="text-sm text-slate-700">${escapeHtml(wait ? j.text || 'Looking at the photos.' : j.message)}</p>`}<div class="flex flex-wrap gap-2">${r ? `<button data-id="${escapeHtml(j.id)}" onclick="dvEstQuote(this.dataset.id)" class="${dvMain} flex-1">Turn into a draft quotation</button>` : ''}${wait ? '' : `<button data-id="${escapeHtml(j.id)}" onclick="dvEstAgain(this.dataset.id)" class="${dvPlain}">${r ? 'Change and redo' : 'Try again'}</button>`}<button data-id="${escapeHtml(j.id)}" onclick="dvEstDrop(this.dataset.id)" class="${dvPlain}">Delete</button></div></div>` : ''}</div>`;
+      }).join(''); dvIcons();
+    }
+    function dvEstResult(j) {
+      const r = j.result; return `<p class="text-sm text-slate-700">${escapeHtml(r.scope)}</p>${j.photos.length ? `<div class="flex gap-2 overflow-x-auto">${j.photos.map(u => `<img src="${escapeHtml(u)}" alt="Job photo" loading="lazy" class="w-20 h-20 rounded-xl object-cover bg-slate-100 shrink-0" />`).join('')}</div>` : ''}<div class="rounded-xl bg-slate-50 border border-slate-200 p-4"><div class="text-sm text-slate-500">Before GST</div><div class="text-3xl font-bold tabular-nums">${dvCash(dvSum(r))}</div><div class="text-sm text-slate-600">Likely between ${dvCash(r.low)} and ${dvCash(r.high)}</div></div>
+        <div class="divide-y divide-slate-100 text-sm">${r.items.map(i => `<div class="flex justify-between gap-3 py-2"><span class="min-w-0"><span class="block font-medium text-slate-900 break-words">${escapeHtml(i.desc)}</span><span class="block text-slate-500">${escapeHtml(i.kind)}, ${Number(i.qty)} ${escapeHtml(i.unit)}${i.unit === 'hour' && Number(i.qty) !== 1 ? 's' : ''} at ${dvCash(i.rate)}</span></span><span class="font-semibold tabular-nums shrink-0">${dvCash(i.qty * i.rate)}</span></div>`).join('')}</div>
+        ${[['Check on site first', r.check], ['Taken for granted', r.assumptions]].filter(x => x[1].length).map(([t, l]) => `<div><h3 class="font-bold text-sm">${t}</h3><ul class="list-disc pl-5 text-sm text-slate-700 space-y-1 mt-1">${l.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>`).join('')}<p class="text-sm text-amber-950 bg-amber-50 border border-amber-200 rounded-xl p-3">This is an AI guess, not a quote. Check sizes and prices before a client sees it.</p>`;
     }
     function dvEstFrom(id) {
       const wo = state.workOrders.find(w => w.id === id); if (!wo) return;
-      Object.assign(dvEst, { photos: (wo.photos || []).map(p => p.dataUrl).filter(u => /^\/_blob\/\w+$/.test(u || '')).slice(0, 8), text: [wo.service, wo.title, wo.description].filter(Boolean).join('. '), client: wo.client, location: wo.location, contact: { contactName: wo.contactName || '', contactPhone: wo.contactPhone || '', contactEmail: wo.contactEmail || '' }, service: wo.service, r: null, say: '', busy: false }); dvEst.turn++;
+      Object.assign(dvEst, { photos: (wo.photos || []).map(p => p.dataUrl).filter(u => /^\/_blob\/\w+$/.test(u || '')).slice(0, 8), text: [wo.service, wo.title, wo.description].filter(Boolean).join('. ').slice(0, 4000), say: '', extra: Object.fromEntries(['client', 'location', 'service', 'contactName', 'contactPhone', 'contactEmail'].map(k => [k, String(wo[k] || '').slice(0, 300)])) });
       closeWODetail(); navigate('estimate');
     }
-    const dvEstShow = () => { if (state.activeView === 'estimate') renderEstimate(document.getElementById('mainContent')); };
     async function dvEstAdd(input) {
-      const files = [...input.files].slice(0, 8 - dvEst.photos.length); input.value = ''; dvEst.say = 'Adding photos…'; dvEstShow();
-      try { for (const f of files) dvEst.photos.push((await dvUpload(await dvShrink(f))).url); dvEst.say = ''; } catch (e) { dvEst.say = e.refused || e.message === 'offline' ? dvWhy(e) : 'One photo could not be read. Try another.'; } dvEstShow();
+      const files = [...input.files].slice(0, 8 - dvEst.photos.length); input.value = ''; dvEst.say = 'Adding photos…'; dvEstForm();
+      try { for (const f of files) dvEst.photos.push((await dvUpload(await dvShrink(f))).url); dvEst.say = ''; } catch (e) { dvEst.say = e.refused || e.message === 'offline' ? dvWhy(e) : 'One photo could not be read. Try another.'; } dvEstForm();
     }
     async function dvEstGo() {
-      if (!dvEst.photos.length && !dvEst.text.trim()) { showToast('Add a photo or a few words', 'The AI needs something to go on.', 'amber'); return; } if (!dvPeople.loaded) await dvPeopleLoad(); if (!dvPeople.ai) { dvEst.say = dvAiOff(); dvEstShow(); return; }
-      const turn = ++dvEst.turn; Object.assign(dvEst, { busy: true, say: 'Working out the job. This can take a minute or two.' }); dvEstShow();
-      try { const r = await dvAskAi('estimate', dvEst.photos, dvEst.text, () => dvEst.turn === turn); if (!r) return; dvEst.r = r; dvEst.say = ''; } catch (e) { if (dvEst.turn !== turn) return; dvEst.say = dvWhy(e); } dvEst.busy = false; dvEstShow();
+      if (!dvEst.photos.length && !dvEst.text.trim()) { showToast('Add a photo or a few words', 'The AI needs something to go on.', 'amber'); return; } if (!dvPeople.loaded) await dvPeopleLoad(); if (!dvPeople.ai) { dvEst.say = dvAiOff(); dvEstForm(); return; }
+      const id = dvId('a'); dvEst.busy = true; dvEst.say = ''; dvEstForm();
+      try { await dvApi('POST', '/_api/ai', { id, kind: 'estimate', files: dvEst.photos.map(url => ({ url })), text: dvEst.text, extra: dvEst.extra }); Object.assign(dvEst, { photos: [], text: '', extra: {} }); showToast('Working on your estimate', 'Carry on with other things. You will be told when it is ready.', 'green'); } catch (e) { dvEst.say = dvWhy(e); }
+      dvEst.busy = false; dvEstForm(); dvEstLoad();
     }
-    function dvEstQuote() {
-      const r = dvEst.r, id = 'qt-' + Date.now(), stamp = nowStamp(), used = new Set(state.quotations.map(q => q.number)); let number; do number = 'QT-' + todayISO().slice(0, 4) + '-' + Math.floor(100 + Math.random() * (used.size > 500 ? 99899 : 899)); while (used.has(number));
-      state.quotations.unshift({ id, preparedBy: dvMe.name, convertedWoNumber: '', number, date: todayISO(), client: dvEst.client || '', service: dvEst.service || r.title, status: 'Draft', assignedTo: '', location: dvEst.location || '', contactName: '', contactPhone: '', contactEmail: '', ...dvEst.contact, includeGst: true, items: r.items.map(i => ({ desc: i.desc + (i.unit === 'each' || i.unit === 'lot' ? '' : ` (per ${i.unit})`), qty: i.qty, rate: i.rate })), supplyCost: 0, supplyNotes: '', staffEstLabourHrs: 0, staffLabourPrice: 0, staffLabourNotes: '', materialsMarkup: 15, adminLabourRate: 125,
-        photos: dvEst.photos.map((u, i) => ({ id: 'qp-' + Date.now() + '-' + i, label: 'Walkthrough', caption: '', timestamp: stamp, dataUrl: u })), checkInAt: stamp, checkInBy: dvMe.name, notes: r.scope, internalNotes: ['AI estimate, check before sending.', ...r.check.map(x => 'Check: ' + x), ...r.assumptions.map(x => 'Assumed: ' + x)].join('\n') });
-      Object.assign(dvEst, { photos: [], text: '', client: '', location: '', contact: {}, service: '', r: null, say: '' }); persistState(); navigate('quotations'); openQuoteModal(id); showToast('Draft quotation made', 'Check it, then save.', 'green');
+    const dvEstJob = id => (dvEst.jobs || []).find(j => j.id === id);
+    function dvEstAgain(id) { const j = dvEstJob(id); Object.assign(dvEst, { photos: [...j.photos], text: j.text, extra: { ...j.extra }, say: '', open: '' }); dvEstForm(); dvEstList(); window.scrollTo(0, 0); }
+    function dvEstDrop(id) { showAppConfirm('Delete this estimate?', 'Quotations already made from it stay.', async () => { try { await dvApi('POST', '/_api/ai/forget', { id }); await dvEstLoad(); } catch (e) { showToast('Not deleted', dvWhy(e), 'amber'); } }, 'Delete'); }
+    function dvEstQuote(jid) {
+      const j = dvEstJob(jid), r = j.result, x = j.extra, id = 'qt-' + Date.now(), stamp = nowStamp(), used = new Set(state.quotations.map(q => q.number)); let number; do number = 'QT-' + todayISO().slice(0, 4) + '-' + Math.floor(100 + Math.random() * (used.size > 500 ? 99899 : 899)); while (used.has(number));
+      state.quotations.unshift({ id, preparedBy: dvMe.name, convertedWoNumber: '', number, date: todayISO(), client: x.client || '', service: x.service || r.title, status: 'Draft', assignedTo: '', location: x.location || '', contactName: x.contactName || '', contactPhone: x.contactPhone || '', contactEmail: x.contactEmail || '', includeGst: true, items: r.items.map(i => ({ desc: i.desc + (i.unit === 'each' || i.unit === 'lot' ? '' : ` (per ${i.unit})`), qty: i.qty, rate: i.rate })), supplyCost: 0, supplyNotes: '', staffPrice: 0, staffEstLabourHrs: 0, staffLabourPrice: 0, staffLabourNotes: '', materialsMarkup: 15, adminLabourRate: 125,
+        photos: j.photos.map((u, i) => ({ id: 'qp-' + Date.now() + '-' + i, label: 'Walkthrough', caption: '', timestamp: stamp, dataUrl: u })), checkInAt: '', checkInBy: '', notes: r.scope, internalNotes: ['AI estimate, check before sending.', ...r.check.map(x => 'Check: ' + x), ...r.assumptions.map(x => 'Assumed: ' + x)].join('\n') });
+      persistState(); navigate('quotations'); openQuoteModal(id); showToast('Draft quotation made', 'Check it, then save.', 'green');
     }
     // ---- send photos or videos to a client: the phone's own share screen puts them in a text ----
     let dvShareList = [];
@@ -3206,6 +3279,90 @@
       const can = navigator.canShare && navigator.canShare({ files: dvShareList }); e.innerHTML = can ? `<button onclick="dvShareNow()" class="${dvMain} w-full">Share ${dvShareList.length} ${dvShareList.length === 1 ? 'file' : 'files'}</button><p class="text-sm text-slate-500 mt-2">Choose Messages, then pick the client.</p>` : '<p class="text-sm text-slate-500">This device cannot share files from here. Open the app on your phone.</p>';
     }
     async function dvShareNow() { try { await navigator.share({ files: dvShareList, text: document.getElementById('contactMsgText').value.trim() }); } catch (e) { if (e.name !== 'AbortError') showToast('Could not share', 'Try fewer or smaller files.', 'amber'); } }
+    // ---------- A small microphone that floats over any text box ----------
+    // Tap: speak, and the words go into the box. Drag: move it. Hold: put it away (My profile brings it back).
+    // Long boxes get a second button: the AI writes down what was said in clear, correct English.
+    const dvMic = { box: null, field: null, at: null, state: '', mode: '', noSpeech: false, turn: 0, stop: null };
+    const dvMicOn = () => localStorage.getItem('dv_mic') !== 'off';
+    const dvMicFits = e => e && e.matches && e.matches('textarea, input:not([type]), input[type=text], input[type=search]') && !e.readOnly && !e.disabled && !e.closest('#dvGate') && !/decimal|numeric/.test(e.inputMode || '');
+    function dvMicBuild() {
+      const w = dvMic.box = document.createElement('div'); w.id = 'dvMicBox'; w.className = 'hidden'; w.setAttribute('role', 'toolbar'); w.setAttribute('aria-label', 'Speak instead of typing');
+      w.innerHTML = `<div id="dvMicBtns"><button type="button" data-mode="dictate" aria-label="Speak into this box"><i data-lucide="mic"></i></button><button type="button" data-mode="improve" aria-label="Speak, and the AI corrects the grammar"><i data-lucide="mic"></i><b>AI</b></button></div><div id="dvMicSay" role="status"></div>`;
+      document.body.append(w); dvIcons(); let d = null;
+      w.addEventListener('mousedown', e => e.preventDefault()); w.addEventListener('contextmenu', e => e.preventDefault()); // the text box keeps its cursor
+      w.addEventListener('pointerdown', e => {
+        const b = e.target.closest('button'); if (!b || e.button) return; const r = w.getBoundingClientRect(); e.preventDefault(); w.setPointerCapture(e.pointerId);
+        d = { b, id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top }; w.classList.add('hold');
+        d.t = setTimeout(() => { if (!d || d.moved || dvMic.state) return; d = null; w.classList.remove('hold'); localStorage.setItem('dv_mic', 'off'); dvMicHide(); navigator.vibrate?.(30); showToast('Microphone put away', 'To bring it back, open My profile and switch it on.'); }, 750);
+      });
+      w.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 9) return; d.moved = true; clearTimeout(d.t); w.classList.remove('hold'); dvMicPut(e.clientX - d.dx, e.clientY - d.dy); });
+      const up = e => { if (!d || e.pointerId !== d.id) return; const x = d; d = null; clearTimeout(x.t); w.classList.remove('hold'); if (x.moved) { const v = window.visualViewport || { offsetLeft: 0, offsetTop: 0 }, r = w.getBoundingClientRect(); localStorage.setItem('dv_mic_at', JSON.stringify([Math.round(r.left - v.offsetLeft), Math.round(r.top - v.offsetTop)])); } else if (e.type === 'pointerup') dvMicTap(x.b.dataset.mode); };
+      w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up); w.addEventListener('click', e => { if (e.detail === 0) { const b = e.target.closest('button'); if (b) dvMicTap(b.dataset.mode); } }); // keyboards
+      if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, () => { if (!w.classList.contains('hidden') && !(d && d.moved)) dvMicPlace(); });
+    }
+    function dvMicPut(x, y) { const w = dvMic.box, v = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight }; w.style.left = Math.max(v.offsetLeft + 4, Math.min(x, v.offsetLeft + v.width - w.offsetWidth - 4)) + 'px'; w.style.top = Math.max(v.offsetTop + 4, Math.min(y, v.offsetTop + v.height - w.offsetHeight - 4)) + 'px'; }
+    function dvMicPlace() {
+      const w = dvMic.box, v = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight }; let at = null; try { at = JSON.parse(localStorage.getItem('dv_mic_at')); } catch { }
+      let x = at ? v.offsetLeft + at[0] : v.offsetLeft + v.width - w.offsetWidth - 10, y = at ? v.offsetTop + at[1] : v.offsetTop + 62;
+      const f = dvMic.field && dvMic.field.isConnected ? dvMic.field.getBoundingClientRect() : null, h = w.offsetHeight; // never on top of the words being typed
+      if (f && x < f.right && x + w.offsetWidth > f.left && y < f.bottom && y + h > f.top) y = f.top - h - 6 > v.offsetTop ? f.top - h - 6 : f.bottom + 6;
+      dvMicPut(x, y);
+    }
+    function dvMicShow(f) { if (!dvMic.box) dvMicBuild(); if (dvMic.state) return; dvMic.field = f; dvMic.box.querySelector('[data-mode=improve]').hidden = f.tagName !== 'TEXTAREA'; dvMicSay(''); dvMic.box.classList.remove('hidden'); dvMicPlace(); }
+    function dvMicHide() { if (dvMic.box && !dvMic.state) dvMic.box.classList.add('hidden'); }
+    function dvMicSay(t) { const e = document.getElementById('dvMicSay'); e.textContent = t; e.style.display = t ? '' : 'none'; if (!dvMic.box.classList.contains('hidden')) dvMicPlace(); }
+    function dvMicState(s, say) { dvMic.state = s; dvMic.box.dataset.state = s; dvMic.box.dataset.mode = dvMic.mode; dvMicSay(say || ''); if (!s && !dvMicFits(document.activeElement)) dvMicHide(); }
+    document.addEventListener('focusin', e => { if (dvMicOn() && dvMicFits(e.target)) dvMicShow(e.target); });
+    document.addEventListener('focusout', () => setTimeout(() => { if (!dvMicFits(document.activeElement)) dvMicHide(); }, 200));
+    function dvMicTap(mode) {
+      if (dvMic.state === 'listen') { dvMic.stop && dvMic.stop(); return; } if (dvMic.state) return;
+      const f = dvMic.field; if (!f) return; dvMic.mode = mode; dvMic.turn++; dvMic.at = { f, id: f.id, from: f.selectionStart ?? f.value.length, to: f.selectionEnd ?? f.value.length };
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (mode === 'dictate' && SR && !dvMic.noSpeech) dvMicSpeech(SR); else dvMicRecord(mode);
+    }
+    function dvMicSpeech(SR) { // the phone's own speech recognition: quick, and it does not use the AI
+      const r = new SR(), turn = dvMic.turn; let said = '', over = false, started = false, heard = ''; r.lang = 'en-CA'; r.interimResults = true; r.continuous = false;
+      const end = next => { if (over) return; over = true; clearTimeout(t); try { r.abort(); } catch { } if (turn !== dvMic.turn) return; const w = (said || heard).trim(); if (w) { dvMicWrite(w); dvMicState(''); } else if (next) { dvMic.noSpeech = true; dvMicState(''); dvMicRecord('dictate'); } else dvMicState(''); };
+      const t = setTimeout(() => { if (!started) end(true); }, 2500); dvMic.stop = () => { try { r.stop(); } catch { } setTimeout(() => end(false), 900); };
+      r.onstart = () => { started = true; }; r.onresult = e => { said = ''; heard = ''; for (const x of e.results) x.isFinal ? said += x[0].transcript + ' ' : heard += x[0].transcript; dvMicSay((said + heard).slice(-90)); };
+      r.onerror = e => { if (e.error === 'not-allowed') { end(false); dvMicBlocked(); } else if (e.error === 'no-speech' || e.error === 'aborted') end(false); else end(true); }; r.onend = () => end(false);
+      dvMicState('listen', 'Listening…'); try { r.start(); } catch { end(true); }
+    }
+    const dvMicBlocked = () => showToast('The microphone is blocked', 'Allow the microphone for DV Facility in your phone\'s settings, then try again.', 'amber');
+    async function dvMicRecord(mode) {
+      const turn = dvMic.turn; let rec, stream;
+      if (!navigator.mediaDevices || !window.MediaRecorder) { showToast('No microphone here', 'This browser cannot record sound. Please type instead.', 'amber'); return; }
+      if (!dvPeople.loaded) await dvPeopleLoad(); if (!dvPeople.ai) { showToast('Not available', dvAiOff(), 'amber'); return; }
+      dvMicState('work', 'Starting…');
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { dvMicState(''); if (e.name === 'NotAllowedError') dvMicBlocked(); else showToast('No microphone found', 'Please type instead.', 'amber'); return; }
+      const parts = [], began = Date.now(); let clock, done = false;
+      const finish = async () => {
+        if (done) return; done = true; clearInterval(clock); stream.getTracks().forEach(t => t.stop()); if (turn !== dvMic.turn) return;
+        if (Date.now() - began < 700) { dvMicState(''); showToast('That was very short', 'Tap, speak, then tap again when you are finished.'); return; }
+        dvMicState('work', mode === 'improve' ? 'Writing it nicely…' : 'Writing it down…');
+        try {
+          const wav = await dvWav(new Blob(parts, { type: rec.mimeType })), id = dvId('v'), up = await dvCall('POST', `/_api/ai/voice?kind=${mode}&id=${id}`, wav); if (up.refused) throw Object.assign(new Error(up.message), { refused: true });
+          for (const stop = Date.now() + 75000; ;) { await new Promise(r => setTimeout(r, 500)); if (Date.now() > stop) throw Object.assign(new Error('The AI is taking too long. Please try again'), { refused: true }); const r = await dvApi('GET', '/_api/ai?id=' + id).catch(e => { if (e.refused) throw e; return {}; }); if (r.state === 'done') { dvMicWrite(r.result.text); break; } if (r.state === 'failed') throw Object.assign(new Error(r.message.replace(/\.$/, '')), { refused: true }); }
+        } catch (e) { showToast('Nothing was written', e.name === 'EncodingError' ? 'The recording could not be read. Please try again.' : dvWhy(e), 'amber'); }
+        dvMicState('');
+      };
+      try { rec = new MediaRecorder(stream); } catch { stream.getTracks().forEach(t => t.stop()); dvMicState(''); return; }
+      rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); }; rec.onstop = finish; rec.onerror = finish; dvMic.stop = () => { if (rec.state !== 'inactive') rec.stop(); };
+      rec.start(1000); dvMicState('listen', 'Speak, then tap again'); clock = setInterval(() => { const s = Math.round((Date.now() - began) / 1000); dvMicSay(`Speak, then tap again  ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); if (s >= 120) dvMic.stop(); }, 1000);
+    }
+    async function dvWav(blob) { // a plain, small sound file that every phone can make and the AI can read
+      const A = window.AudioContext || window.webkitAudioContext, ctx = new A(); let b; try { b = await new Promise(async (ok, no) => ctx.decodeAudioData(await blob.arrayBuffer(), ok, e => no(Object.assign(e || new Error('sound'), {})))); } finally { ctx.close(); }
+      const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(b.duration * 16000)), 16000), s = off.createBufferSource(); s.buffer = b; s.connect(off.destination); s.start(); const x = (await off.startRendering()).getChannelData(0), o = new DataView(new ArrayBuffer(44 + x.length * 2)), str = (p, t) => [...t].forEach((c, i) => o.setUint8(p + i, c.charCodeAt(0)));
+      str(0, 'RIFF'); o.setUint32(4, 36 + x.length * 2, true); str(8, 'WAVEfmt '); o.setUint32(16, 16, true); o.setUint16(20, 1, true); o.setUint16(22, 1, true); o.setUint32(24, 16000, true); o.setUint32(28, 32000, true); o.setUint16(32, 2, true); o.setUint16(34, 16, true); str(36, 'data'); o.setUint32(40, x.length * 2, true);
+      let top = 0; for (const v of x) top = Math.max(top, Math.abs(v)); if (top < 0.008) throw Object.assign(new Error('Nothing was heard. Hold the phone closer and try again'), { refused: true });
+      for (let i = 0; i < x.length; i++) o.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true); return new Blob([o.buffer], { type: 'audio/wav' });
+    }
+    function dvMicWrite(words) {
+      const a = dvMic.at, f = a.f.isConnected ? a.f : a.id && document.getElementById(a.id);
+      if (!f || !dvMicFits(f)) { dvSheet('dvSpoken', 'Your words', `<p class="text-sm text-slate-500">The text box was closed, so your words are here.</p><textarea rows="5" class="${dvField}">${escapeHtml(words)}</textarea><button class="${dvMain} w-full" onclick="const t=this.previousElementSibling;t.select();navigator.clipboard.writeText(t.value).then(()=>{this.textContent='Copied'})">Copy</button>`); return; }
+      const from = Math.min(a.from, f.value.length), to = Math.min(a.to, f.value.length), before = f.value.slice(0, from), after = f.value.slice(to); let t = (before && !/\s$/.test(before) ? ' ' : '') + words + (after && !/^[\s.,!?]/.test(after) ? ' ' : '');
+      if (f.tagName !== 'TEXTAREA') t = t.replace(/\s*\n\s*/g, ' '); const room = f.maxLength > 0 ? f.maxLength - before.length - after.length : Infinity; if (t.length > room) { t = t.slice(0, room); showToast('The box is full', 'The end of what you said did not fit.', 'amber'); }
+      f.setRangeText(t, from, to, 'end'); a.from = a.to = from + t.length; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     function renderVendors(el) {
       el.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
@@ -3453,9 +3610,9 @@
       const itemsSub = (qt.items || []).reduce((s, it) => s + (Number(it.qty || 0) * Number(it.rate || 0)), 0);
       const supply = Number(qt.supplyCost || 0);
       const staffLab = Number(qt.staffLabourPrice || 0);
-      const contractorPayout = supply + staffLab;
+      const staffPrice = Number(qt.staffPrice || 0), contractorPayout = supply + staffLab + staffPrice;
       const markup = Number(qt.materialsMarkup ?? 15);
-      const supplyBilled = supply * (1 + markup / 100);
+      const supplyBilled = (supply + staffPrice) * (1 + markup / 100);
       const labourBilled = Number(qt.staffEstLabourHrs || 0) * Number(qt.adminLabourRate || 0);
       const sub = itemsSub > 0 ? (itemsSub + supplyBilled) : (supplyBilled + labourBilled);
       const profit = sub - contractorPayout;
@@ -3463,13 +3620,13 @@
       return { itemsSub, supply, staffLab, contractorPayout, supplyBilled, labourBilled, sub, profit, gst, total: sub + gst };
     }
     function updateAdminProfitPreview() {
-      const matCost = Number(document.getElementById('qtSupplyCost')?.value || 0);
+      const matCost = Number(document.getElementById('qtSupplyCost')?.value || 0) + Number(document.getElementById('qtStaffPrice')?.value || 0);
       const labBid = Number(document.getElementById('qtLabourBid')?.value || 0);
       const payout = matCost + labBid;
 
       const staffBox = document.getElementById('qtStaffPayoutPreview');
       if (staffBox) {
-        staffBox.innerHTML = `Your Submitted Bid / Payout: <b>$${payout.toFixed(2)}</b> <span class="text-slate-500">($${matCost.toFixed(2)} materials + $${labBid.toFixed(2)} labour)</span>`;
+        staffBox.innerHTML = `What you pay out: <b>$${payout.toFixed(2)}</b> <span class="text-slate-500">($${matCost.toFixed(2)} materials and staff price + $${labBid.toFixed(2)} labour)</span>`;
       }
 
       const box = document.getElementById('qtProfitPreview');
@@ -3560,9 +3717,9 @@
                         <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Visit Proof</span><span class="font-semibold ${qt.checkInAt ? 'text-emerald-700' : 'text-rose-600'} truncate">${qt.checkInAt ? `✓ ${escapeHtml(qt.checkInAt)} (${escapeHtml(qt.checkInBy || qt.preparedBy)})` : 'Not checked in yet'}</span></div>
                         <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Contact</span><span class="font-medium text-slate-700 truncate">${escapeHtml([qt.contactName, qt.contactPhone].filter(Boolean).join(' • ') || '—')}</span></div>
                         ${state.role === 'admin' ? `<div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Email</span><span class="font-medium text-blue-700 truncate">${escapeHtml(qt.contactEmail || '—')}</span></div>` : ''}
-                        ${(qt.staffEstLabourHrs > 0 || qt.staffLabourNotes) ? `<div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Labour</span><span class="font-medium text-slate-700 truncate">${qt.staffEstLabourHrs || 0} hrs ${qt.staffLabourNotes ? '• ' + escapeHtml(qt.staffLabourNotes).slice(0, 28) : ''}</span></div>` : ''}
+                        ${state.role === 'admin' && (qt.staffEstLabourHrs > 0 || qt.staffLabourNotes) ? `<div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Labour</span><span class="font-medium text-slate-700 truncate">${qt.staffEstLabourHrs || 0} hrs ${qt.staffLabourNotes ? '• ' + escapeHtml(qt.staffLabourNotes).slice(0, 28) : ''}</span></div>` : ''}
                         ${t.supply > 0 ? `<div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Materials</span><span class="font-medium text-amber-800">$${t.supply.toFixed(2)} ${state.role === 'admin' ? `(bill $${(t.supply * (1 + Number(qt.materialsMarkup ?? 15) / 100)).toFixed(2)})` : 'cost'}</span></div>` : ''}
-                        <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">${state.role === 'admin' ? 'Staff Bid' : 'Your Pay'}</span><span class="font-bold text-amber-900">$${t.contractorPayout.toFixed(2)}</span></div>
+                        <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">${state.role === 'admin' ? 'Staff price' : 'Your price'}</span><span class="font-bold text-amber-900">$${t.contractorPayout.toFixed(2)}</span></div>
                         ${state.role === 'admin' ? `<div class="flex gap-2 pt-0.5"><span class="w-16 text-slate-400 shrink-0">Client Quote</span><span class="font-bold text-slate-900">$${t.total.toFixed(2)} <span class="text-[10px] font-semibold text-emerald-700">(${t.profit >= 0 ? '+' : ''}$${t.profit.toFixed(2)} profit)</span></span></div>` : ''}
                         ${(qt.photos && qt.photos.length) ? `<div class="text-[11px] text-slate-500 pt-0.5">📷 ${qt.photos.length} site photo${qt.photos.length > 1 ? 's' : ''} attached</div>` : ''}
                       </div>
@@ -3712,11 +3869,12 @@
                 `).join('')}
               </div>
               <button type="button" onclick="addQuoteItemRow()" class="text-xs font-semibold text-blue-700 hover:underline">+ Add Line Item</button>
-            </div>` : `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">Client pricing &amp; quote totals are managed by Admin only. Please enter supply costs, walkthrough photos, and site notes below.</div>`}
+            </div>` : ``}
 
-            <!-- Materials & Labour Estimate (Staff & Admin) -->
+            ${state.role === 'admin' ? `<!-- Materials & Labour Estimate (Staff & Admin) -->
             <div class="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200 space-y-2.5">
-              <div class="text-xs font-bold text-amber-950">Materials &amp; Labour Estimate <span class="text-[10px] font-normal text-amber-800">(Staff enters cost &amp; hours only)</span></div>
+              <div class="text-xs font-bold text-amber-950">Materials &amp; Labour Estimate <span class="text-[10px] font-normal text-amber-800">(hidden from staff)</span></div>
+              <div><label class="block text-[10px] font-medium text-slate-500 mb-0.5">Price given by staff ($)</label><input id="qtStaffPrice" type="number" step="0.01" min="0" value="${Number(data.staffPrice || 0)}" oninput="updateAdminProfitPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold" /></div>
               <div class="grid grid-cols-3 gap-2">
                 <div>
                   <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Material Cost ($)</label>
@@ -3761,7 +3919,7 @@
                   <div id="qtProfitPreview" class="text-[11px] bg-white rounded-lg border border-emerald-200 p-2 text-slate-700"></div>
                 </div>
               ` : ''}
-            </div>
+            </div>` : `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200"><label class="block text-sm font-semibold text-slate-900">Your price for the whole job ($)<input id="qtStaffPrice" type="number" inputmode="decimal" step="0.01" min="0" value="${Number(data.staffPrice || 0) || ''}" placeholder="0.00" class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-lg font-bold" /></label><p class="text-xs text-slate-500 mt-1.5">Put one price for everything. The office does the rest.</p></div>`}
 
             <!-- Quotation / Walkthrough Photos -->
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -3784,13 +3942,13 @@
               <!-- AI Site Walkthrough Assistant (Both Staff & Admin) -->
               <div class="mt-2.5 p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="text-xs font-bold text-indigo-950">Fill in from your notes <span class="text-[10px] font-normal text-indigo-700">(Talk to fill findings, measurements, pricing &amp; hours)</span></span>
+                  <span class="text-xs font-bold text-indigo-950">Fill in from your notes <span class="text-[10px] font-normal text-indigo-700">(talk to fill in findings, sizes and price)</span></span>
                   <div class="flex items-center gap-1.5">
                     <button type="button" id="qtWalkVoiceBtn" onclick="toggleQtWalkVoice()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">🎙 Speak</button>
                     
                   </div>
                 </div>
-                <textarea id="qtWalkAiInput" rows="2" placeholder="Tap Speak and describe what you see — e.g. Wall is 10 ft by 8 ft, need drywall patch and 2 door handles, 4 hours, 2 techs, my labour price is $360, materials about $120..." class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
+                <textarea id="qtWalkAiInput" rows="2" placeholder="Tap Speak and describe what you see — e.g. Wall is 10 ft by 8 ft, need drywall patch and 2 door handles, ${state.role === 'admin' ? '4 hours, 2 techs, my labour price is $360, materials about $120' : 'my price is $480'}..." class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <span id="qtWalkAiStatus" class="text-[10px] text-indigo-700">Uses your attached photos, captions &amp; RONA Price Book automatically.</span>
                   <button type="button" onclick="runQuoteWalkthroughAI()" class="px-3 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold shrink-0">Fill in findings &amp; pricing</button>
@@ -3931,7 +4089,7 @@
 
       // 2. Labour Hours
       const hrMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:hr|hrs|hour|hours)\b/i);
-      const estHrs = hrMatch ? parseFloat(hrMatch[1]) : 0;
+      const estHrs = state.role === 'admin' && hrMatch ? parseFloat(hrMatch[1]) : 0;
 
       // 3. Staff Labour Price / Bid ($)
       let labourPrice = 0;
@@ -3965,10 +4123,14 @@
         }
       });
       if (!supplyCost && matchedPartsSum > 0) supplyCost = Number(matchedPartsSum.toFixed(2));
+      if (state.role === 'staff') { // one price, nothing about labour or materials
+        const any = raw.match(/\$\s*(\d+(?:\.\d{1,2})?)/), price = labourPrice || (any ? parseFloat(any[1]) : 0), box = document.getElementById('qtStaffPrice');
+        if (box && price > 0) box.value = price.toFixed(2); labourPrice = 0; supplyCost = 0; matchedParts.length = 0;
+      }
 
       // 6. Crew / Notes
       const crewMatch = raw.match(/(\d+\s*(?:tech|techs|guy|guys|person|people|worker|workers|crew))/i);
-      const crewNote = crewMatch ? crewMatch[1].trim() : '';
+      const crewNote = state.role === 'admin' && crewMatch ? crewMatch[1].trim() : '';
 
       // Fill form fields
       if (estHrs > 0) {
@@ -4432,11 +4594,12 @@
         contactEmail: state.role === 'admin' ? (document.getElementById('qtContactEmail')?.value.trim() || '') : (existingQt?.contactEmail || ''),
         includeGst: state.role === 'admin' ? document.getElementById('qtGst').checked : (existingQt ? existingQt.includeGst : true),
         items,
-        supplyCost: Number(document.getElementById('qtSupplyCost').value) || 0,
-        supplyNotes: document.getElementById('qtSupplyNotes').value.trim(),
-        staffEstLabourHrs: Number(document.getElementById('qtEstLabourHrs').value) || 0,
+        staffPrice: Number(document.getElementById('qtStaffPrice')?.value) || 0,
+        supplyCost: Number(document.getElementById('qtSupplyCost')?.value) || 0,
+        supplyNotes: document.getElementById('qtSupplyNotes')?.value.trim() || '',
+        staffEstLabourHrs: Number(document.getElementById('qtEstLabourHrs')?.value) || 0,
         staffLabourPrice: Number(document.getElementById('qtLabourBid')?.value) || 0,
-        staffLabourNotes: document.getElementById('qtLabourNotes').value.trim(),
+        staffLabourNotes: document.getElementById('qtLabourNotes')?.value.trim() || '',
         materialsMarkup: state.role === 'admin' ? (Number(document.getElementById('qtMatMarkup')?.value) || 15) : (existingQt?.materialsMarkup ?? 15),
         adminLabourRate: state.role === 'admin' ? (Number(document.getElementById('qtLabourRate')?.value) || 125) : (existingQt?.adminLabourRate ?? 125),
         photos: JSON.parse(JSON.stringify(window._qtDraftPhotos || [])),
@@ -4906,13 +5069,12 @@
       downloadCSVRows(window._currentReportCSV.filename, window._currentReportCSV.rows);
     }
     function exportQuotationsCSV() {
-      const rows = [['Quote #', 'Date', 'Client', 'Service', 'Assigned To', 'Location', 'Visit Proof', 'Status', 'Labour Hours', 'Material Cost', ...(state.role === 'admin' ? ['Client Quote Total', 'Admin Profit', 'Contact Email'] : ['My Payout Bid']), 'Scope Notes']];
+      const rows = [['Quote #', 'Date', 'Client', 'Service', 'Assigned To', 'Location', 'Visit Proof', 'Status', ...(state.role === 'admin' ? ['Labour Hours', 'Material Cost', 'Client Quote Total', 'Admin Profit', 'Contact Email'] : ['My Price']), 'Scope Notes']];
       visibleQuotations().forEach(qt => {
         const t = calcQuoteTotals(qt);
         rows.push([
           qt.number, qt.date, qt.client, qt.service, qt.assignedTo || '', qt.location, qt.checkInAt || 'Not stamped', qt.status,
-          qt.staffEstLabourHrs || 0, Number(qt.supplyCost || 0).toFixed(2),
-          ...(state.role === 'admin' ? [t.total.toFixed(2), t.profit.toFixed(2), qt.contactEmail || ''] : [t.contractorPayout.toFixed(2)]),
+          ...(state.role === 'admin' ? [qt.staffEstLabourHrs || 0, Number(qt.supplyCost || 0).toFixed(2), t.total.toFixed(2), t.profit.toFixed(2), qt.contactEmail || ''] : [t.contractorPayout.toFixed(2)]),
           qt.notes || ''
         ]);
       });

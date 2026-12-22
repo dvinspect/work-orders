@@ -110,8 +110,9 @@ document.addEventListener('click', async e => {
 async function openJob(id) {
   for (let i = 0; id && i < 40; i++) { if (state.workOrders.some(w => w.id === id)) { openWODetail(id); return; } await new Promise(r => setTimeout(r, 400)); }
 }
+function openPage(p) { if (p === 'estimate' && dvMe.role === 'admin') { navigate(p); dvEstLoad(); } }
 async function openChat(id) { await dvPeopleLoad(); if (dvPeople.chats.some(c => c.id === id)) { navigate('messages'); dvTalkOpen({chat: id}); } }
-navigator.serviceWorker?.addEventListener('message', e => { if (!window.dvMe?.id) return; if (e.data?.job) openJob(e.data.job); else if (e.data?.chat) openChat(e.data.chat); });
+navigator.serviceWorker?.addEventListener('message', e => { if (!window.dvMe?.id) return; if (e.data?.job) openJob(e.data.job); else if (e.data?.chat) openChat(e.data.chat); else if (e.data?.page) openPage(e.data.page); });
 
 window.dvPhone = {install, started() {
   document.querySelectorAll('[onclick="openInstallModal()"]').forEach(x => installed() ? x.remove() : x.onclick = showSteps);
@@ -120,6 +121,7 @@ window.dvPhone = {install, started() {
   if (canPush() && Notification.permission === 'granted') connect(); else setTimeout(offerPush, 1500);
   const q = new URLSearchParams(location.search).get('job'); if (q) { history.replaceState(null, '', location.pathname); openJob(q); }
   const talk = new URLSearchParams(location.search).get('chat'); if (talk) { history.replaceState(null, '', location.pathname); openChat(talk); }
+  const page = new URLSearchParams(location.search).get('page'); if (page) { history.replaceState(null, '', location.pathname); openPage(page); }
   if (window.dvOffline) showToast('No connection', 'Showing what was saved on this device. Changes will be sent when you are back online.', 'amber');
 }};
 })();

@@ -116,9 +116,11 @@ function receive(docs) {
 function redraw() {
   const a = document.activeElement;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { stale = true; return; } // never pull the page away from someone typing
-  stale = false; const m = document.getElementById('mainContent'), y = m ? m.scrollTop : 0; render(); if (m) m.scrollTop = y;
+  if (Date.now() - moved < 700) { stale = true; return; } // nor while the page is being scrolled
+  stale = false; const y = window.scrollY; render(); if (window.scrollY !== y) window.scrollTo(0, y);
 }
-setInterval(() => { if (stale) redraw(); }, 3000);
+let moved = 0; for (const e of ['scroll', 'touchmove']) addEventListener(e, () => { moved = Date.now(); }, {passive: true, capture: true});
+setInterval(() => { if (stale) redraw(); }, 1000);
 
 /* ---- photos, receipts and signatures become real files ---- */
 const sent = new Map();
