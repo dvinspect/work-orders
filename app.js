@@ -154,7 +154,7 @@ const keep = async list => { const v = list && {who: dvMe.id, list}; const d = a
 const kept = async () => { const d = await box; return d ? new Promise(r => { const q = d.transaction('d').objectStore('d').get('unsent'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }) : null; };
 
 /* ---- sending ---- */
-function say(t) { const e = document.getElementById('syncStatusText'); if (e) e.textContent = t; }
+function say(t) { const e = document.getElementById('syncStatusText'); if (e) { e.textContent = t; e.parentElement.dataset.ok = t === 'Saved on server' ? 'yes' : 'no'; e.parentElement.setAttribute('aria-label', t); } }
 function soon() { clearTimeout(timer); timer = setTimeout(send, 350); }
 async function send() {
   if (dead) return; if (busy) { again = true; return; }

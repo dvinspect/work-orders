@@ -21,7 +21,7 @@
       window.dvTheme = t => {
         try { t ? localStorage.setItem('dv_theme', t) : t = localStorage.getItem('dv_theme'); } catch { }
         const [look, tint] = String(t || 'light:blue').split(':'), d = document.documentElement; d.dataset.look = look === 'auto' ? (dim.matches ? 'dark' : 'light') : look; d.dataset.tint = tint || 'blue';
-        const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d.dataset.look === 'dark' ? '#0b1220' : { green: '#065f46', purple: '#5b21b6', orange: '#c2410c', red: '#9f1239' }[tint] || '#1e3a8a'; return `${look}:${tint || 'blue'}`;
+        const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d.dataset.look === 'dark' ? '#172030' : { green: '#065f46', purple: '#5b21b6', orange: '#c2410c', red: '#9f1239' }[tint] || '#17408c'; return `${look}:${tint || 'blue'}`;
       };
       dvTheme(); dim.addEventListener('change', () => dvTheme());
     })();
@@ -135,15 +135,10 @@
       #dvNewJob { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 25; border-radius: 999px; padding: 0 20px; height: 52px; font-size: 16px; box-shadow: 0 6px 18px #0f172a55; }
       #mainContent { padding-bottom: calc(152px + env(safe-area-inset-bottom)); }
       #dvJobs article { content-visibility: auto; contain-intrinsic-size: auto 400px; }
-      #dvJobs article .text-sm.font-bold { font-size: 16px; }
-      #dvJobs .dvBar > button { min-height: 52px; }
-      #dvJobs .dvBar > button:not(:last-child) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 54px; padding: 4px 0; font-size: 11.5px; font-weight: 600; }
-      #dvJobs .dvBar > button:last-child { font-size: 15px; padding: 0 6px; }
       #mainContent :where(.relative.flex-1:has(> input)) { flex-basis: 100%; }
       #dvJobs .relative.flex-1 { flex: 1 1 60%; }
       #dvNeedsInvoice { position: absolute; top: -6px; right: 0; min-height: 36px !important; padding: 0 12px; margin: 0; }
       #dvJobs #woCountLabel { line-height: 26px; margin: 0; }
-      #dvJobs article .uppercase.rounded-full { font-size: 12px; }
       /* job screen */
       #woDetailBody > div:first-child { display: grid; grid-template-columns: 1fr 1fr; }
       #woDetailBody > div:first-child > button { min-height: 48px; justify-content: center; }
@@ -227,6 +222,7 @@
             <span id="offlineQueueLabel">Offline</span>
           </button>
 
+          <button onclick="dvFind()" aria-label="Search everything" title="Search everything (Ctrl+K)" class="p-2 rounded-lg text-slate-600"><i data-lucide="search" class="w-5 h-5"></i></button>
           <!-- Notifications Bell -->
           <div class="relative">
             <button onclick="toggleNotifications()" class="relative p-2 rounded-lg hover:bg-slate-100 text-slate-600" aria-label="Notifications">
@@ -537,6 +533,10 @@
 
   <!-- Mobile Bottom Bar (Glove-friendly big tap targets) -->
   <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] grid grid-cols-5 px-1 py-1.5 no-print">
+    <button onclick="navigate('dashboard')" data-mnav="dashboard" class="relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
+      <i data-lucide="house" class="w-5 h-5"></i>
+      <span>Home</span>
+    </button>
     <button onclick="navigate('work-orders')" data-mnav="work-orders" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
       <i data-lucide="clipboard-list" class="w-5 h-5"></i>
       <span>Jobs</span>
@@ -549,10 +549,7 @@
       <i data-lucide="receipt" class="w-5 h-5"></i>
       <span>Receipts</span>
     </button>
-    <button onclick="navigate('flra')" data-mnav="flra" class="relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
-      <i data-lucide="shield-check" class="w-5 h-5"></i>
-      <span>FLRA</span>
-    </button>
+    
     <button onclick="toggleSidebar(true)" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold text-slate-600">
       <i data-lucide="menu" class="w-5 h-5"></i>
       <span>More</span>
@@ -561,7 +558,7 @@
 
   <script type="text/plain" id="dvMain">
     // ---------- Starting state (records come from the server) ----------
-    const initialState = {"role": "admin", "emailOnCompleted": true, "defaultPartsMarkup": 15, "filterUninvoiced": false, "pushOnCompleted": true, "currentStaffName": "", "activeView": "work-orders", "searchQuery": "", "statusFilter": "All", "services": [], "orderTypes": [], "customFields": [], "flraQuestions": [], "clients": [], "employees": [], "admins": [], "vendors": [], "quoteSearchQuery": "", "quoteStatusFilter": "All", "quotations": [], "notifications": [], "workOrders": [], "priceBook": [], "recurringContracts": []};
+    const initialState = {"role": "admin", "emailOnCompleted": true, "defaultPartsMarkup": 15, "filterUninvoiced": false, "pushOnCompleted": true, "currentStaffName": "", "activeView": "dashboard", "searchQuery": "", "statusFilter": "All", "services": [], "orderTypes": [], "customFields": [], "flraQuestions": [], "clients": [], "employees": [], "admins": [], "vendors": [], "quoteSearchQuery": "", "quoteStatusFilter": "All", "quotations": [], "notifications": [], "workOrders": [], "priceBook": [], "recurringContracts": []};
 
     let state = window.dvLoad(initialState);
     function persistState() {
@@ -610,18 +607,6 @@
     function todayISO() {
       return new Date().toISOString().slice(0, 10);
     }
-    function showToast(title, msg, tone = 'blue') {
-      const stack = document.getElementById('toastStack');
-      const colors = tone === 'green' ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-        : tone === 'amber' ? 'border-amber-200 bg-amber-50 text-amber-900'
-        : 'border-blue-200 bg-white text-slate-900';
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto rounded-xl shadow-lg border px-4 py-3 text-xs toast-enter ${colors}`;
-      el.innerHTML = `<div class="font-bold mb-0.5">${escapeHtml(title)}</div><div class="text-slate-600">${escapeHtml(msg)}</div>`;
-      while (stack.children.length > 1) stack.firstChild.remove();
-      stack.appendChild(el);
-      setTimeout(() => { el.remove(); }, 4000);
-    }
     function triggerManualSync() {
       const syncEl = document.getElementById('syncStatusText');
       syncEl.textContent = 'Syncing...';
@@ -643,10 +628,11 @@
     }
 
     function navigate(view) {
-      state.activeView = view;
+      const main = document.getElementById('mainContent'), fresh = state.activeView !== view; state.activeView = view;
       toggleSidebar(false);
       render();
       window.scrollTo(0, 0);
+      if (fresh) { main.classList.remove('dvIn'); main.offsetWidth; main.classList.add('dvIn'); clearTimeout(window._dvIn); window._dvIn = setTimeout(() => main.classList.remove('dvIn'), 900); }
     }
 
     function renderSidebar() {
@@ -654,7 +640,7 @@
       const groups = [
         {
           label: 'OVERVIEW',
-          items: [{ id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' }]
+          items: [{ id: 'dashboard', label: 'Home', icon: 'house' }, { id: 'schedule', label: 'Schedule', icon: 'calendar-days' }]
         },
         {
           label: 'OPERATIONS',
@@ -664,7 +650,8 @@
             { id: 'quotations', label: 'Quotations & Notes', icon: 'file-text' },
             ...(isAdmin ? [{ id: 'estimate', label: 'AI Estimate', icon: 'calculator' }] : []),
             { id: 'receipts', label: 'Receipts', icon: 'receipt' },
-            { id: 'work-records', label: 'Work Records', icon: 'clock' },
+            { id: 'timesheet', label: 'Timesheets', icon: 'clock' },
+            { id: 'work-records', label: 'Work Records', icon: 'history' },
             { id: 'mileage', label: 'Mileage Log', icon: 'car' },
             { id: 'flra', label: 'Risk Assessment (FLRA)', icon: 'shield-check' }
           ]
@@ -751,12 +738,16 @@
         btn.className = `relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-blue-50 text-blue-900' : 'text-slate-600'}`;
       });
       const titleMap = {
-        'dashboard': 'Dashboard',
+        'dashboard': 'Home',
+        'schedule': 'Schedule',
+        'timesheet': 'Timesheets',
+        'pricebook': 'Price Book',
+        'recurring': 'Contracts',
         'work-orders': 'Work Orders',
-        'quotations': 'Quotations & Site Notes',
-        'work-records': 'Work Records & Hours',
-        'mileage': 'Mileage Log (Jobs, Parts Runs & Other Trips)',
-        'flra': 'Risk Assessment (FLRA)',
+        'quotations': 'Quotations',
+        'work-records': 'Work Records',
+        'mileage': 'Mileage',
+        'flra': 'Safety Forms',
         'clients': 'Clients',
         'employees': 'Employees',
         'admins': 'Admins',
@@ -764,7 +755,7 @@
         'receipts': 'Receipts',
         'estimate': 'AI Estimate',
         'profile': 'My Profile',
-        'vendors': 'Suppliers & Vendors',
+        'vendors': 'Suppliers',
         'settings': 'Lists & Custom Fields'
       };
       document.getElementById('pageTitle').textContent = titleMap[state.activeView] || 'DV Facility';
@@ -785,6 +776,8 @@
         case 'recurring': renderRecurringContracts(main); break;
         case 'settings': renderSettings(main); break;
         case 'messages': renderMessages(main); break;
+        case 'schedule': renderSchedule(main); break;
+        case 'timesheet': renderTimesheet(main); break;
         case 'receipts': renderReceipts(main); break;
         case 'estimate': if (state.role === 'admin') renderEstimate(main); break;
         case 'profile': renderProfile(main); break;
@@ -793,95 +786,6 @@
     }
 
     // ---------- Dashboard ----------
-    function renderDashboard(el) {
-      const orders = visibleWorkOrders();
-      const counts = {
-        'Not started': orders.filter(w => w.status === 'Not started').length,
-        'In-Progress': orders.filter(w => w.status === 'In-Progress').length,
-        'On hold': orders.filter(w => w.status === 'On hold').length,
-        'Awaiting approval': orders.filter(w => w.status === 'Awaiting approval').length,
-        'Completed': orders.filter(w => w.status === 'Completed').length,
-        'Cancelled': orders.filter(w => w.status === 'Cancelled').length
-      };
-      const tileTone = {
-        'Not started': 'border-slate-200 bg-white text-slate-900',
-        'In-Progress': 'border-sky-200 bg-sky-50/60 text-sky-950',
-        'On hold': 'border-amber-200 bg-amber-50/60 text-amber-950',
-        'Awaiting approval': 'border-violet-200 bg-violet-50/60 text-violet-950',
-        'Completed': 'border-emerald-200 bg-emerald-50/70 text-emerald-950',
-        'Cancelled': 'border-rose-200 bg-rose-50/60 text-rose-950'
-      };
-      const totalHours = orders.reduce((s, w) => s + Number(w.hoursLogged || 0), 0);
-
-      el.innerHTML = `
-        <div class="space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-xl font-bold text-slate-900">Welcome back, ${state.role === 'admin' ? escapeHtml(dvMe.name) : escapeHtml(state.currentStaffName)}</h2>
-              <p class="text-sm text-slate-500">Live status of DV Facility Ltd. work orders in Fort McMurray.</p>
-            </div>
-            ${state.role === 'admin' ? `<div class="flex flex-wrap gap-2"><button onclick="quickSnowVisit()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-sm font-semibold shadow-sm">❄ New Snow Visit</button><button onclick="openWOForm()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-sm font-semibold shadow-sm"><i data-lucide="plus" class="w-4 h-4"></i> New Work Order</button></div>` : ''}
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-            <button onclick="state.statusFilter='All'; state.filterUninvoiced=false; navigate('work-orders')" class="text-left bg-blue-900 text-white p-4 rounded-xl shadow-sm card-hover">
-              <div class="text-xs font-medium text-blue-100">Total Orders</div>
-              <div class="text-3xl font-bold mt-1">${orders.length}</div>
-            </button>
-            ${Object.entries(counts).map(([k, v]) => `
-              <button onclick="state.statusFilter='${k}'; state.filterUninvoiced=false; navigate('work-orders')" class="text-left p-4 rounded-xl border card-hover ${tileTone[k] || 'bg-white border-slate-200'}">
-                <div class="text-xs font-semibold opacity-80">${k}</div>
-                <div class="text-3xl font-bold mt-1">${v}</div>
-              </button>
-            `).join('')}
-          </div>
-
-          <div class="grid lg:grid-cols-3 gap-5">
-            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="font-bold text-sm text-slate-900">Recent Work Orders</h3>
-                <button onclick="navigate('work-orders')" class="text-xs font-semibold text-blue-700 hover:underline">View all →</button>
-              </div>
-              <div class="divide-y divide-slate-100">
-                ${orders.slice(0, 5).map(w => `
-                  <div class="py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 -mx-2 px-2 rounded-lg" onclick="openWODetail('${w.id}')">
-                    <div class="min-w-0">
-                      <div class="text-sm font-semibold text-blue-900 truncate">${escapeHtml(w.number)} — ${escapeHtml(w.title)}</div>
-                      <div class="text-xs text-slate-500 truncate">${escapeHtml(w.client)} • ${escapeHtml(w.employee)} • ${escapeHtml(w.date)}</div>
-                    </div>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${statusBadgeClass(w.status)}">${escapeHtml(w.status)}</span>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-              <h3 class="font-bold text-sm text-slate-900">Quick Snapshot</h3>
-              ${state.role === 'admin' ? (() => {
-                const uninvoiced = orders.filter(w => w.status === 'Completed' && !w.invoice).length;
-                return `
-                  <button onclick="state.statusFilter='Completed'; state.filterUninvoiced=true; navigate('work-orders')" class="w-full text-left p-3.5 rounded-xl border transition ${uninvoiced > 0 ? 'bg-amber-50 border-amber-300 hover:bg-amber-100' : 'bg-emerald-50 border-emerald-200'}">
-                    <div class="text-xs font-semibold ${uninvoiced > 0 ? 'text-amber-800' : 'text-emerald-700'}">Completed — Not Invoiced</div>
-                    <div class="text-2xl font-bold ${uninvoiced > 0 ? 'text-amber-950' : 'text-emerald-950'} mt-0.5">${uninvoiced} job${uninvoiced === 1 ? '' : 's'}</div>
-                  </button>
-                `;
-              })() : ''}
-              <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-100">
-                <div class="text-xs text-blue-700 font-medium">Total Logged Hours</div>
-                <div class="text-2xl font-bold text-blue-950 mt-0.5">${totalHours.toFixed(2)} hrs</div>
-              </div>
-              <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100">
-                <div class="text-xs text-emerald-700 font-medium">FLRA Completed</div>
-                <div class="text-2xl font-bold text-emerald-950 mt-0.5">${orders.filter(w => w.flraCompleted).length} / ${orders.length}</div>
-              </div>
-              <button onclick="exportCSV()" class="w-full py-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Work Orders CSV
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
 
     // ---------- Work Orders Card Grid ----------
     function renderWorkOrders(el) {
@@ -982,82 +886,7 @@
             </div>
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              ${filtered.slice(0, window._jobMax).map(wo => `
-                <article class="bg-white rounded-2xl border border-slate-200 border-t-4 ${statusAccentBorder(wo.status)} shadow-sm flex flex-col overflow-hidden card-hover">
-                  <div class="p-4 flex-1 space-y-3">
-                    <!-- Title + Status -->
-                    <div class="flex items-start justify-between gap-2">
-                      <button onclick="openWODetail('${wo.id}')" class="text-left font-bold text-sm text-blue-900 hover:underline leading-snug">
-                        ${escapeHtml(wo.number)}: ${escapeHtml(wo.title)}
-                      </button>
-                      <button onclick="openWODetail('${wo.id}')" class="p-1 -mr-1 rounded hover:bg-slate-100 text-slate-400 shrink-0" title="Open work order">
-                        <i data-lucide="more-vertical" class="w-4 h-4"></i>
-                      </button>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="px-3 py-1 rounded-full text-xs font-bold border uppercase tracking-wide ${statusBadgeClass(wo.status)}">${escapeHtml(wo.status)}</span>
-                      ${(wo.blindBidInvites && wo.blindBidInvites.length) ? (state.role === 'admin'
-                        ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-200">${(wo.blindBids || []).length}/${wo.blindBidInvites.length} Bids</span>`
-                        : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-200">${(wo.blindBids || []).some(b => b.contractor === state.currentStaffName) ? 'My Bid Sent' : 'Bid Requested'}</span>`) : ''}
-                      <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">${escapeHtml(wo.type)}</span>
-                      ${wo.flraCompleted ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">FLRA ✓</span>` : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">FLRA Pending</span>`}
-                    </div>
-                    ${(state.role === 'admin' && wo.blindBidInvites && wo.blindBidInvites.length) ? `
-                      <div class="p-2 rounded-lg bg-purple-50 border border-purple-200 space-y-1">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-purple-800">Sent For Blind Bid:</div>
-                        <div class="flex flex-wrap gap-1">
-                          ${wo.blindBidInvites.map(name => {
-                            const b = (wo.blindBids || []).find(x => x.contractor === name);
-                            return b
-                              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ ${escapeHtml(name)} ($${(Number(b.labour||0)+Number(b.material||0)).toFixed(0)})</span>`
-                              : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold">⏳ ${escapeHtml(name)}</span>`;
-                          }).join('')}
-                        </div>
-                      </div>
-                    ` : ''}
-                    ${state.role === 'admin' ? (wo.invoice
-                      ? `<button onclick="openWODetail('${wo.id}')" class="w-full py-1.5 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 transition">✓ Invoiced • ${escapeHtml(wo.invoice)}</button>`
-                      : `<button ${wo.status === 'Completed' ? '' : 'data-extra'} onclick="openWODetail('${wo.id}')" class="w-full py-1.5 px-3 rounded-lg ${wo.status === 'Completed' ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm' : 'bg-slate-50 hover:bg-amber-50 text-slate-600 border border-slate-200'} text-xs font-bold flex items-center justify-center gap-1.5 transition">${wo.status === 'Completed' ? '⚠ Needs Invoice — Add #' : 'Not Invoiced Yet'}</button>`) : ''}
-
-                    <!-- Key Fields -->
-                    <div class="space-y-1.5 text-xs pt-2 border-t border-slate-100">
-                      <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Client</span><span class="font-medium text-slate-800 truncate">${escapeHtml(wo.client)}</span></div>
-                      <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Date</span><span class="font-medium text-slate-800">${escapeHtml(wo.date)}</span></div>
-                      ${state.role === 'admin' ? `<div data-extra class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Invoice</span>${wo.invoice ? `<span class="font-semibold text-emerald-700">Invoiced: ${escapeHtml(wo.invoice)}</span>` : `<span class="text-slate-400 italic">Not invoiced</span>`}</div>` : ''}
-                      <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Service</span><span class="font-medium text-slate-800">${escapeHtml(wo.service)}</span></div>
-                      <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Employee</span><span class="font-medium text-slate-800">${escapeHtml(wo.employee)}</span></div>
-                      <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Location</span><span class="font-medium text-slate-700 line-clamp-2">${escapeHtml(wo.location)}</span></div>
-                      ${state.role === 'admin' ? `<div data-extra class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Email</span><span class="font-medium text-blue-700 truncate">${escapeHtml([wo.contactEmail, wo.contactEmail2].filter(Boolean).join(' • ') || '—')}</span></div>` : ''}
-                      <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Contact</span><span class="font-medium text-slate-700 truncate">${escapeHtml([wo.contactName, wo.contactPhone, wo.contactPhone2].filter(Boolean).join(' • ') || '—')}</span></div>
-                    </div>
-
-                    <!-- Description -->
-                    <div class="pt-2 border-t border-slate-100">
-                      <div class="text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-0.5">Description</div>
-                      <p class="text-xs text-slate-600 line-clamp-2">${escapeHtml(wo.description || 'No description')}</p>
-                    </div>
-                  </div>
-
-                  <!-- Quick Mobile Action Pop-up Bar (Big tap targets) -->
-                  <div class="dvBar px-3 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center gap-1.5">
-                    <button onclick="openContactModal('${wo.id}')" title="Call / Text / Email" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-emerald-50 text-emerald-700 shadow-sm">
-                      <i data-lucide="phone" class="w-4 h-4"></i><span class="sm:hidden">Contact</span>
-                    </button>
-                    <button onclick="openMapModal('${wo.id}')" title="Directions / Map" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-blue-50 text-blue-700 shadow-sm">
-                      <i data-lucide="map-pin" class="w-4 h-4"></i><span class="sm:hidden">Map</span>
-                    </button>
-                    <button onclick="openWOForm(state.workOrders.find(x=>x.id==='${wo.id}'), '${wo.id}')" title="Edit Work Order" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-amber-50 text-slate-800 shadow-sm">
-                      <i data-lucide="pencil" class="w-4 h-4"></i><span class="sm:hidden">Edit</span>
-                    </button>
-                    <button onclick="openReportModal('${wo.id}')" title="Print Report / PDF" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 shadow-sm">
-                      <i data-lucide="printer" class="w-4 h-4"></i><span class="sm:hidden">Print</span>
-                    </button>
-                    <button onclick="openWODetail('${wo.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-900 hover:bg-blue-800 text-xs font-bold text-white flex items-center justify-center gap-1 shadow-sm">
-                      Open Job
-                    </button>
-                  </div>
-                </article>
-              `).join('')}
+              ${filtered.slice(0, window._jobMax).map(dvJobCard).join('')}
             </div>
             ${filtered.length > window._jobMax ? `<button onclick="window._jobMax+=40;const y=window.scrollY;render();window.scrollTo(0,y)" class="w-full mt-5 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold">Show more jobs (${filtered.length - window._jobMax} left)</button>` : ''}
           `}
@@ -2954,6 +2783,7 @@
     }
     function dvSheet(id, title, body) {
       let m = document.getElementById(id); if (!m) { m = document.createElement('div'); m.id = id; m.className = 'fixed inset-0 z-[65] hidden flex items-center justify-center p-4'; document.body.appendChild(m); }
+      m.classList.toggle('dvStill', !m.classList.contains('hidden')); // already open: no second entrance
       m.innerHTML = `<div class="absolute inset-0 bg-slate-900/50" onclick="dvSheetClose('${id}')"></div><div role="dialog" aria-label="${escapeHtml(title)}" class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4"><div class="flex items-center justify-between gap-3"><h3 class="font-bold text-lg text-slate-900">${escapeHtml(title)}</h3><button onclick="dvSheetClose('${id}')" aria-label="Close" class="p-2 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button></div>${body}</div>`;
       m.classList.remove('hidden'); dvIcons(); return m;
     }
@@ -3106,7 +2936,7 @@
 
     // ---- themes ----
     let dvThemeBusy = false;
-    const dvLooks = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['auto', 'Same as phone', 'smartphone'], ['sun', 'Bright sun', 'sun-medium']], dvTints = [['blue', 'Blue', '#1e3a8a'], ['green', 'Green', '#065f46'], ['purple', 'Purple', '#5b21b6'], ['orange', 'Orange', '#c2410c'], ['red', 'Red', '#9f1239']];
+    const dvLooks = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['auto', 'Same as phone', 'smartphone'], ['sun', 'Bright sun', 'sun-medium']], dvTints = [['blue', 'DV', '#17408c'], ['green', 'Green', '#065f46'], ['purple', 'Purple', '#5b21b6'], ['orange', 'Orange', '#c2410c'], ['red', 'Red', '#9f1239']];
     async function dvThemePick(look, tint) {
       const now = dvTheme().split(':'), t = dvTheme(`${look || now[0]}:${tint || now[1]}`); dvThemeBusy = true; dvThemeDraw();
       try { await dvApi('POST', '/_api/profile/look', { theme: t }); dvPeople.theme = t; } catch { showToast('Kept on this device only', 'The server could not be reached.', 'amber'); } finally { dvThemeBusy = false; }
@@ -3382,6 +3212,126 @@
         const box = document.querySelector(`#woDetailBody [data-km="${CSS.escape(v.id)}"]`); if (box && !box.value && v.km) box.value = v.km; const live = document.getElementById('activeVisitKm'); if (live && !live.value && !v.checkOutTime && v.km) live.value = v.km;
       }
     };
+    // ---------- Home, schedule, search, work timer, timesheets, and how a job looks in a list ----------
+    const dvDay = (n = 0, from = new Date()) => { const d = new Date(from); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+    const dvIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const dvIsDate = s => /^\d{4}-\d\d-\d\d$/.test(s || '');
+    function dvWhen(s) { // "Today", "Tomorrow", "Fri, Dec 18"
+      if (!dvIsDate(s)) return s || 'No date'; const t = dvIso(new Date()); if (s === t) return 'Today'; if (s === dvIso(dvDay(1))) return 'Tomorrow'; if (s === dvIso(dvDay(-1))) return 'Yesterday';
+      return new Date(s + 'T12:00').toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', ...(s.slice(0, 4) === t.slice(0, 4) ? {} : { year: 'numeric', weekday: undefined }) });
+    }
+    const dvOpenJob = w => !['Completed', 'Cancelled'].includes(w.status), dvTone = { 'Not started': 'slate', 'In-Progress': 'sky', 'On hold': 'amber', 'Awaiting approval': 'violet', 'Completed': 'emerald', 'Cancelled': 'rose' };
+    const dvPill = s => `<span class="dvPill" data-tone="${dvTone[s] || 'slate'}">${escapeHtml(s === 'In-Progress' ? 'In progress' : s)}</span>`;
+    const dvFlag = (icon, text, tone) => `<span class="dvFlag" data-tone="${tone}"><i data-lucide="${icon}"></i>${escapeHtml(text)}</span>`;
+    const dvLate = w => w.status === 'Not started' && dvIsDate(w.date) && w.date < dvIso(new Date());
+    const dvTitle = w => { const c = String(w.client || ''), t = String(w.title || w.service || 'Job'); return t.toLowerCase().startsWith(c.toLowerCase() + ' - ') ? t.slice(c.length + 3) : t; };
+
+    // ---- a job in the big list ----
+    function dvJobCard(wo) {
+      const id = escapeHtml(wo.id), admin = state.role === 'admin', bids = (wo.blindBidInvites || []).length, mine = (wo.blindBids || []).some(b => b.contractor === state.currentStaffName), done = wo.status === 'Completed';
+      const line = (icon, text, extra = '') => text ? `<div class="dvMeta"><i data-lucide="${icon}"></i><span class="${extra}">${escapeHtml(text)}</span></div>` : '';
+      const act = (icon, word, fn, extra = '') => `<button onclick="${fn}" class="dvAct ${extra}"><i data-lucide="${icon}"></i><span>${word}</span></button>`;
+      const flags = [dvLate(wo) ? dvFlag('alarm-clock', 'Late', 'rose') : '', wo.clockedIn ? dvFlag('timer', 'Working now', 'sky') : '', !wo.flraCompleted && dvOpenJob(wo) ? dvFlag('shield-alert', 'Safety form needed', 'amber') : '', admin && done && !String(wo.invoice || '').trim() ? dvFlag('receipt', 'Needs invoice', 'amber') : '', admin && wo.invoice ? dvFlag('check', 'Invoiced ' + wo.invoice, 'emerald') : '', bids ? dvFlag('gavel', admin ? `${(wo.blindBids || []).length} of ${bids} bids` : mine ? 'Bid sent' : 'Bid requested', 'violet') : ''].join('');
+      return `<article class="dvCard flex flex-col overflow-hidden"><button onclick="openWODetail('${id}')" class="dvCardBody flex-1 text-left p-4"><span class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-500 truncate">${escapeHtml(wo.number)}</span>${dvPill(wo.status)}</span>
+        <span class="block text-lg leading-snug font-bold text-slate-900 mt-1.5 break-words">${escapeHtml(dvTitle(wo))}</span><span class="block text-sm text-slate-600 mt-0.5 truncate">${escapeHtml([wo.client, wo.service].filter(Boolean).join(' · '))}</span>
+        <span class="block mt-3 space-y-1.5">${line('calendar', dvWhen(wo.date))}${line('map-pin', wo.location, 'line-clamp-2')}${line('hard-hat', wo.employee)}${line('phone', [wo.contactName, wo.contactPhone].filter(Boolean).join(', '), 'truncate')}</span>
+        ${wo.description ? `<span class="block text-sm text-slate-600 mt-3 line-clamp-2">${escapeHtml(wo.description)}</span>` : ''}${flags ? `<span class="flex flex-wrap gap-1.5 mt-3">${flags}</span>` : ''}</button>
+        <div class="dvBar flex items-center gap-1 px-2.5 py-2">${act('phone', 'Contact', `openContactModal('${id}')`)}${act('navigation', 'Map', `openMapModal('${id}')`)}${act('pencil', 'Edit', `openWOForm(state.workOrders.find(x=>x.id==='${id}'),'${id}')`)}${act('printer', 'Print', `openReportModal('${id}')`)}<button onclick="openWODetail('${id}')" class="dvOpen ml-auto">Open job</button></div></article>`;
+    }
+    // a job as one line, used on Home, in the schedule and in search
+    const dvJobRow = (w, more = '') => `<div class="dvRow"><button data-id="${escapeHtml(w.id)}" onclick="openWODetail(this.dataset.id)" class="flex items-center gap-3 min-w-0 flex-1 text-left"><span class="dvDot" data-tone="${dvTone[w.status] || 'slate'}"></span><span class="min-w-0 flex-1"><span class="block font-semibold text-slate-900 truncate">${escapeHtml(dvTitle(w))}</span><span class="block text-sm text-slate-500 truncate">${escapeHtml([w.number, dvWhen(w.date), state.role === 'admin' ? w.employee : w.location].filter(Boolean).join(' · '))}</span></span></button>${more || '<i data-lucide="chevron-right" class="w-5 h-5 text-slate-400 shrink-0"></i>'}</div>`;
+    const dvPanel = (title, body, link = '') => `<section class="dvCard p-4 sm:p-5"><div class="flex items-center justify-between gap-3 mb-2"><h2 class="font-bold text-base text-slate-900">${title}</h2>${link}</div>${body}</section>`;
+    const dvNothing = (icon, text) => `<div class="flex flex-col items-center gap-2 py-6 text-center"><span class="dvBlank"><i data-lucide="${icon}"></i></span><p class="text-sm text-slate-500">${text}</p></div>`;
+
+    // ---- home ----
+    const dvGoStatus = (s, uninvoiced) => { state.searchQuery = ''; state.statusFilter = s; state.filterUninvoiced = !!uninvoiced; navigate('work-orders'); };
+    function renderDashboard(el) {
+      const admin = state.role === 'admin', all = visibleWorkOrders(), today = dvIso(new Date()), soon = dvIso(dvDay(7)), hour = new Date().getHours(), open = all.filter(dvOpenJob), first = String(dvMe.name).split(' ')[0];
+      const now = open.filter(w => w.date === today), next = open.filter(w => dvIsDate(w.date) && w.date > today && w.date <= soon).sort((a, b) => a.date.localeCompare(b.date)), late = all.filter(dvLate), going = all.filter(w => w.status === 'In-Progress' && !(w.date >= today)), work = all.filter(w => w.clockedIn);
+      const tile = (n, text, icon, tone, fn) => `<button onclick="${fn}" class="dvTile" data-tone="${n ? tone : 'slate'}"><span class="dvTileIcon"><i data-lucide="${icon}"></i></span><span class="min-w-0"><span class="block text-2xl font-bold tabular-nums leading-none">${n}</span><span class="block text-sm mt-1">${text}</span></span></button>`;
+      const quick = (icon, text, fn) => `<button onclick="${fn}" class="dvQuick"><span><i data-lucide="${icon}"></i></span>${text}</button>`;
+      const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); const k = dvIso(d).slice(0, 7); return { name: d.toLocaleDateString('en-CA', { month: 'short' }), full: d.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }), n: all.filter(w => String(w.date).startsWith(k)).length }; }), top = Math.max(1, ...months.map(m => m.n));
+      el.innerHTML = `<div class="space-y-4 lg:space-y-5"><div class="dvHello"><div><p class="text-sm opacity-90">${new Date().toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</p><h1 class="text-2xl font-bold mt-0.5">Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, ${escapeHtml(first)}</h1><p class="text-sm mt-1 opacity-90">${now.length ? `${now.length} ${now.length === 1 ? 'job' : 'jobs'} today` : 'No jobs planned today'}${next.length ? `, ${next.length} in the next 7 days` : ''}.</p></div>
+          <div class="grid grid-cols-4 gap-2 mt-4 max-w-md">${quick('plus', 'New job', 'openWOForm()')}${quick('calendar-days', 'Schedule', "navigate('schedule')")}${quick('scan-line', 'Receipt', "navigate('receipts')")}${admin ? quick('calculator', 'Estimate', "navigate('estimate')") : quick('message-circle', 'Message', "navigate('messages')")}</div></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${admin ? tile(all.filter(w => w.status === 'Completed' && !String(w.invoice || '').trim()).length, 'Need an invoice', 'receipt', 'amber', "dvGoStatus('Completed',true)") + tile(all.filter(w => w.status === 'Awaiting approval').length, 'To review', 'clipboard-check', 'violet', "dvGoStatus('Awaiting approval')") : tile(all.filter(w => w.status === 'On hold').length, 'On hold', 'pause', 'amber', "dvGoStatus('On hold')") + tile(open.filter(w => !w.flraCompleted).length, 'Safety forms to do', 'shield-alert', 'amber', "navigate('flra')")}${tile(late.length, 'Late', 'alarm-clock', 'rose', "dvGoStatus('Not started')")}${tile(all.filter(w => w.status === 'In-Progress').length, 'In progress', 'hammer', 'sky', "dvGoStatus('In-Progress')")}</div>
+        ${work.length ? dvPanel('Working now', work.map(w => { const v = [...(w.visits || [])].reverse().find(x => !x.checkOutTime); return dvJobRow(w, `<span class="text-right shrink-0"><span class="block text-sm font-bold tabular-nums text-slate-900" data-since="${Number(w.clockInMs) || ''}"></span><span class="block text-xs text-slate-500">${escapeHtml(v ? v.by : w.employee)}</span></span>`); }).join('')) : ''}
+        <div class="grid lg:grid-cols-2 gap-4 lg:gap-5 items-start"><div class="space-y-4 lg:space-y-5">${dvPanel('Today', now.length ? now.map(w => dvJobRow(w)).join('') : dvNothing('sun', 'Nothing is planned for today.'), `<button onclick="navigate('schedule')" class="dvLink">Schedule</button>`)}${late.length ? dvPanel('Late', late.slice(0, 5).map(w => dvJobRow(w)).join('') + (late.length > 5 ? `<p class="text-sm text-slate-500 pt-2">And ${late.length - 5} more.</p>` : '')) : ''}</div>
+          <div class="space-y-4 lg:space-y-5">${next.length || going.length ? dvPanel('Coming up', [...going, ...next].slice(0, 6).map(w => dvJobRow(w)).join('')) : ''}
+          ${dvPanel(admin ? 'Jobs each month' : 'Your jobs each month', `<div class="dvBars" role="img" aria-label="${months.map(m => m.full + ': ' + m.n).join(', ')}">${months.map(m => `<div title="${m.full}: ${m.n}"><b>${m.n}</b><i style="height:${Math.round(m.n / top * 100)}%"></i><span>${m.name}</span></div>`).join('')}</div>`, `<button onclick="dvGoStatus('All')" class="dvLink">All jobs</button>`)}</div></div></div>`;
+      dvTick();
+    }
+
+    // ---- schedule ----
+    const dvCal = { month: '', day: '' };
+    function dvCalGo(n) { const d = new Date(dvCal.month + '-15T12:00'); d.setMonth(d.getMonth() + n); dvCal.month = dvIso(d).slice(0, 7); dvCal.day = dvCal.month === dvIso(new Date()).slice(0, 7) ? dvIso(new Date()) : dvCal.month + '-01'; render(); }
+    function dvMove(id, date) { const w = state.workOrders.find(x => x.id === id); if (!w || !dvIsDate(date) || date === w.date) return; const was = w.date; w.date = date; persistState(); render(); showToast('Job moved', `${w.number} is now on ${dvWhen(date)}.`, 'green', { label: 'Undo', run: () => { w.date = was; persistState(); render(); } }); }
+    function renderSchedule(el) {
+      const today = dvIso(new Date()); dvCal.day = dvCal.day || today; dvCal.month = dvCal.month || today.slice(0, 7); const jobs = {}; for (const w of visibleWorkOrders()) if (dvIsDate(w.date) && w.status !== 'Cancelled') (jobs[w.date] = jobs[w.date] || []).push(w);
+      const first = new Date(dvCal.month + '-01T12:00'), start = dvDay(-first.getDay(), first), days = [...Array(new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate() + first.getDay() > 35 ? 42 : 35)].map((_, i) => dvIso(dvDay(i, start))), list = jobs[dvCal.day] || [], admin = state.role === 'admin';
+      el.innerHTML = `<div class="grid lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-4 lg:gap-5 items-start"><section class="dvCard p-3 sm:p-5"><div class="flex items-center justify-between gap-2 mb-3"><h2 class="text-lg font-bold text-slate-900 pl-1">${first.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' })}</h2><div class="flex gap-1.5"><button onclick="dvCal.month='';dvCal.day='';render()" class="dvSoft">Today</button><button onclick="dvCalGo(-1)" aria-label="Month before" class="dvSoft"><i data-lucide="chevron-left"></i></button><button onclick="dvCalGo(1)" aria-label="Next month" class="dvSoft"><i data-lucide="chevron-right"></i></button></div></div>
+        <div class="dvMonth"><b>Sun</b><b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b><b>Sat</b>${days.map(d => { const j = jobs[d] || []; return `<button onclick="dvCal.day='${d}';render()" aria-pressed="${d === dvCal.day}" aria-label="${new Date(d + 'T12:00').toLocaleDateString('en-CA', { month: 'long', day: 'numeric' })}, ${j.length} ${j.length === 1 ? 'job' : 'jobs'}" class="${d.startsWith(dvCal.month) ? '' : 'dim'} ${d === today ? 'today' : ''}"><span class="n">${Number(d.slice(8))}</span><span class="dots">${j.slice(0, 3).map(w => `<i class="dvDot" data-tone="${dvTone[w.status] || 'slate'}"></i>`).join('')}${j.length > 3 ? `<em>+${j.length - 3}</em>` : ''}</span><span class="names">${j.slice(0, 2).map(w => `<span data-tone="${dvTone[w.status] || 'slate'}">${escapeHtml(dvTitle(w))}</span>`).join('')}${j.length > 2 ? `<em>${j.length - 2} more</em>` : ''}</span></button>`; }).join('')}</div></section>
+        ${dvPanel(dvWhen(dvCal.day), (list.length ? list.map(w => dvJobRow(w, admin && dvOpenJob(w) ? `<label class="dvSoft relative shrink-0"><i data-lucide="calendar-clock"></i>Move<input type="date" aria-label="Move this job to another day" value="${w.date}" onclick="try{this.showPicker()}catch{}" onchange="dvMove('${escapeHtml(w.id)}',this.value)" class="absolute inset-0 w-full h-full opacity-0" /></label>` : '')).join('') : dvNothing('calendar', 'No jobs on this day.')) + `<button onclick="dvNewOn('${dvCal.day}')" class="dvSoft w-full mt-3"><i data-lucide="plus"></i>New job on this day</button>`)}</div>`;
+    }
+    function dvNewOn(date) { openWOForm(); document.getElementById('woDate').value = date; }
+
+    // ---- search everything ----
+    function dvFind() {
+      dvSheet('dvFindBox', 'Search', `<input id="dvFindText" type="search" autocomplete="off" placeholder="Job, client, address, person…" oninput="dvFindDraw(this.value)" onkeydown="if(event.key==='Enter'){document.querySelector('#dvFindList button')?.click()}" class="${dvField} !mt-0 !text-base" /><div id="dvFindList" class="min-h-[180px]" aria-live="polite"></div>`);
+      dvFindDraw(''); document.getElementById('dvFindText').focus();
+    }
+    function dvFindGo(kind, id) {
+      dvSheetClose('dvFindBox'); if (kind === 'job') openWODetail(id); else if (kind === 'quote') { navigate('quotations'); openQuoteModal(id); } else if (kind === 'client') { state.statusFilter = 'All'; state.filterUninvoiced = false; state.searchQuery = id; navigate('work-orders'); }
+      else if (kind === 'person') dvPersonCard(id); else if (kind === 'receipt') { navigate('receipts'); dvReceiptOpen(state.expenses.find(x => x.id === id)); } else navigate(id);
+    }
+    function dvFindDraw(text) {
+      const el = document.getElementById('dvFindList'), words = text.toLowerCase().replace(/[#,.()-]+/g, ' ').split(/\s+/).filter(Boolean), admin = state.role === 'admin', hit = (...f) => { const h = f.map(x => String(x || '').toLowerCase().replace(/[#,.()-]+/g, ' ')).join(' '); return words.every(w => h.includes(w)); };
+      const pages = [...document.querySelectorAll('#sidebarNav button')].map(b => ({ name: b.textContent.trim(), id: (b.getAttribute('onclick') || '').match(/navigate\('([\w-]+)'\)/)?.[1] })).filter(p => p.id);
+      const row = (kind, id, icon, big, small) => `<button data-kind="${kind}" data-id="${escapeHtml(id)}" onclick="dvFindGo(this.dataset.kind,this.dataset.id)" class="dvRow w-full text-left"><span class="dvBlank !w-9 !h-9"><i data-lucide="${icon}"></i></span><span class="min-w-0 flex-1"><span class="block font-semibold text-slate-900 truncate">${escapeHtml(big)}</span><span class="block text-sm text-slate-500 truncate">${escapeHtml(small)}</span></span></button>`;
+      const groups = !words.length ? [['Go to', pages.slice(0, 7).map(p => row('page', p.id, 'arrow-right', p.name, ''))]] : [
+        ['Jobs', visibleWorkOrders().filter(w => hit(w.number, w.title, w.client, w.service, w.employee, w.location, w.contactName, w.contactPhone, w.status, admin ? w.invoice : '', w.description)).slice(0, 8).map(w => row('job', w.id, 'clipboard-list', dvTitle(w), [w.number, dvWhen(w.date), w.status].join(' · ')))],
+        ['Quotations', visibleQuotations().filter(q => hit(q.number, q.client, q.service, q.location, q.contactName, q.notes)).slice(0, 4).map(q => row('quote', q.id, 'file-text', `${q.number}, ${q.client}`, [q.service, q.status].join(' · ')))],
+        ['Clients', admin ? state.clients.filter(c => hit(c.name, c.phone, c.email)).slice(0, 4).map(c => row('client', c.name, 'building-2', c.name, 'Show their jobs')) : []], ['People', dvPeople.people.filter(p => hit(p.name, p.title, p.role)).slice(0, 4).map(p => row('person', p.key, 'user', p.name, p.title || p.role || ''))],
+        ['Receipts', dvMine().filter(x => hit(x.title, x.category, x.woNumber, x.notes, x.total)).slice(0, 4).map(x => row('receipt', x.id, 'receipt', x.title, `${dvCash(x.total)} · ${x.date}`))], ['Pages', pages.filter(p => hit(p.name)).slice(0, 3).map(p => row('page', p.id, 'arrow-right', p.name, ''))]];
+      el.innerHTML = groups.filter(g => g[1].length).map(([n, r]) => `<h4 class="text-sm font-semibold text-slate-500 pt-2 pb-1">${n}</h4>${r.join('')}`).join('') || dvNothing('search-x', 'Nothing found. Try fewer words.'); dvIcons();
+    }
+    addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && window.dvMe?.id) { e.preventDefault(); dvFind(); } });
+
+    // ---- the running clock ----
+    const dvLast = ms => { const s = Math.max(0, Math.floor((Date.now() - ms) / 1000)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+    function dvTick() {
+      for (const e of document.querySelectorAll('[data-since]')) { const t = e.dataset.since ? dvLast(+e.dataset.since) : ''; if (e.textContent !== t) e.textContent = t; }
+      const w = (state.workOrders || []).find(x => x.clockedIn && x.clockInMs && [...(x.visits || [])].reverse().find(v => !v.checkOutTime)?.by === dvMe.name); let bar = document.getElementById('dvTimer');
+      if (!w) { if (bar) bar.classList.remove('on'); document.body.classList.remove('dvTiming'); return; }
+      if (!bar) { bar = document.createElement('button'); bar.id = 'dvTimer'; bar.innerHTML = '<span class="dvPulse"></span><span class="min-w-0 flex-1 text-left"><span class="block text-xs opacity-90">Working on</span><span data-job class="block text-sm font-semibold truncate"></span></span><span data-clock class="text-lg font-bold tabular-nums"></span>'; document.body.append(bar); bar.offsetWidth; }
+      bar.onclick = () => openWODetail(w.id); bar.querySelector('[data-job]').textContent = `${w.number} ${dvTitle(w)}`; bar.querySelector('[data-clock]').textContent = dvLast(w.clockInMs); bar.classList.add('on'); document.body.classList.add('dvTiming');
+    }
+    setInterval(() => { if (!document.hidden && window.dvMe?.id) dvTick(); }, 1000);
+
+    // ---- timesheets: made from check in and check out ----
+    let dvWeek = 0;
+    function dvSheetRows() {
+      const now = new Date(), start = dvDay(-((now.getDay() + 6) % 7) + dvWeek * 7), days = [...Array(7)].map((_, i) => dvIso(dvDay(i, start))), people = {};
+      for (const w of state.workOrders) for (const v of w.visits || []) { const d = String(v.checkInTime || '').match(/\d{4}-\d\d-\d\d/)?.[0], i = days.indexOf(d), by = v.by || w.employee; if (i < 0 || !v.checkOutTime || state.role !== 'admin' && by !== dvMe.name) continue; const p = people[by] = people[by] || { name: by, h: Array(7).fill(0), km: 0, drive: 0, jobs: new Set() }; p.h[i] += Number(v.hours) || 0; p.km += Number(v.km) || 0; p.drive += v.trip && v.trip.kmThere ? v.trip.minThere + v.trip.minBack : 0; p.jobs.add(w.number); }
+      return { days, start, rows: Object.values(people).map(p => ({ ...p, total: p.h.reduce((a, b) => a + b, 0) })).sort((a, b) => a.name.localeCompare(b.name)) };
+    }
+    const dvH = n => n ? n.toFixed(2).replace(/\.?0+$/, '') : '';
+    function renderTimesheet(el) {
+      const { days, start, rows } = dvSheetRows(), end = dvDay(6, start), f = d => d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }), sum = k => rows.reduce((s, r) => s + r[k], 0), stat = (n, t) => `<div class="dvCard p-4"><div class="text-2xl font-bold tabular-nums text-slate-900">${n}</div><div class="text-sm text-slate-500">${t}</div></div>`;
+      el.innerHTML = `<div class="max-w-5xl mx-auto space-y-4"><div class="dvCard p-3 flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-1.5"><button onclick="dvWeek--;render()" aria-label="Week before" class="dvSoft"><i data-lucide="chevron-left"></i></button><h2 class="font-bold text-lg text-slate-900 px-1">${f(start)} to ${f(end)}</h2><button onclick="dvWeek++;render()" aria-label="Next week" class="dvSoft" ${dvWeek >= 0 ? 'disabled' : ''}><i data-lucide="chevron-right"></i></button></div><button onclick="dvSheetCSV()" class="dvSoft" ${rows.length ? '' : 'disabled'}><i data-lucide="download"></i>Spreadsheet</button></div>
+        <div class="grid grid-cols-3 gap-3">${stat(dvH(sum('total')) || 0, 'hours')}${stat(Math.round(sum('km')), 'km')}${stat(rows.reduce((s, r) => s + r.jobs.size, 0), 'jobs')}</div>
+        ${rows.length ? rows.map(r => `<section class="dvCard p-4"><div class="flex items-center gap-3">${dvFace(dvPeople.people.find(p => p.name === r.name) || { name: r.name })}<div class="min-w-0 flex-1"><div class="font-bold text-slate-900 truncate">${escapeHtml(r.name)}</div><div class="text-sm text-slate-500">${r.jobs.size} ${r.jobs.size === 1 ? 'job' : 'jobs'}, ${Math.round(r.km)} km${r.drive ? `, ${r.drive} min driving` : ''}</div></div><div class="text-right"><div class="text-xl font-bold tabular-nums text-slate-900">${dvH(r.total)}</div><div class="text-xs text-slate-500">hours</div></div></div>
+          <div class="dvWeekRow">${days.map((d, i) => `<div class="${r.h[i] ? 'on' : ''}"><span>${new Date(d + 'T12:00').toLocaleDateString('en-CA', { weekday: 'short' })}</span><b>${dvH(r.h[i]) || '–'}</b></div>`).join('')}</div></section>`).join('') : `<div class="dvCard">${dvNothing('clock', 'No hours this week. They appear after somebody checks in and out of a job.')}</div>`}</div>`;
+    }
+    function dvSheetCSV() { const { days, rows } = dvSheetRows(); downloadCSVRows(`timesheet-${days[0]}.csv`, [['Name', ...days, 'Total hours', 'Km', 'Driving minutes', 'Jobs'], ...rows.map(r => [r.name, ...r.h.map(h => h.toFixed(2)), r.total.toFixed(2), r.km.toFixed(1), r.drive, [...r.jobs].join(' ')])]); }
+
+    // ---- short messages at the top of the screen ----
+    function showToast(title, msg, tone = 'blue', action) {
+      const stack = document.getElementById('toastStack'); while (stack.children.length > 1) stack.firstChild.remove();
+      const el = document.createElement('div'); el.className = 'dvToast'; el.dataset.tone = tone; el.setAttribute('role', 'status');
+      el.innerHTML = `<i data-lucide="${{ green: 'circle-check', amber: 'triangle-alert' }[tone] || 'info'}"></i><div class="min-w-0 flex-1"><div class="font-semibold">${escapeHtml(title)}</div><div class="text-sm opacity-90">${escapeHtml(msg)}</div></div>`;
+      const go = () => { if (el.dataset.gone) return; el.dataset.gone = '1'; setTimeout(() => el.remove(), 220); };
+      if (action) { const b = document.createElement('button'); b.textContent = action.label; b.onclick = e => { e.stopPropagation(); go(); action.run(); }; el.append(b); } el.onclick = go; stack.append(el); if (window.lucide) lucide.createIcons({ nameAttr: 'data-lucide' }); setTimeout(go, action ? 7000 : 4200);
+    }
     function renderVendors(el) {
       el.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
