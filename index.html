@@ -1508,11 +1508,12 @@
                   <span class="text-xs text-emerald-900 font-bold">Checked in${(wo.visits && wo.visits.length) ? ` (Visit #${wo.visits.length})` : ''} at ${escapeHtml(wo.clockInTime || wo.arrivalTime)}</span>
                   <button onclick="clockOut('${wo.id}')" class="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0">🏁 Check Out</button>
                 </div>
+                ${(v => v ? dvTripBox(v) : '')([...(wo.visits || [])].reverse().find(v => !v.checkOutTime))}
                 <div class="flex flex-wrap items-center gap-1.5">
                   <input id="activeVisitNote" type="text" placeholder="What did you do on this visit? (saved on Check Out)" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
                   <button type="button" onclick="dictateInto('activeVisitNote', this)" class="px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-semibold shrink-0">🎙 Speak</button>
                   <div class="flex items-center gap-1 bg-white border border-emerald-300 rounded-lg px-2 py-1 shrink-0">
-                    <input id="activeVisitKm" type="number" step="0.1" min="0" placeholder="0" class="w-14 text-xs font-semibold outline-none text-right" />
+                    <input id="activeVisitKm" type="number" step="0.1" min="0" value="${([...(wo.visits || [])].reverse().find(v => !v.checkOutTime) || {}).km || ''}" placeholder="0" class="w-14 text-xs font-semibold outline-none text-right" />
                     <span class="text-[10px] font-bold text-slate-500">km</span>
                   </div>
                 </div>
@@ -1535,11 +1536,12 @@
                     </div>
                     <div class="text-emerald-800"><b>In:</b> ${escapeHtml(v.checkInTime || '—')}${inAddr ? ` • ${escapeHtml(inAddr)}` : ''}${v.checkInGps ? ` (GPS ${escapeHtml(v.checkInGps)})` : ''}${inMap ? ` <a href="${inMap}" target="_blank" rel="noopener" class="underline text-blue-700 ml-1">Map ↗</a>` : ''}</div>
                     <div class="${v.checkOutTime ? 'text-sky-800' : 'text-slate-400'}"><b>Out:</b> ${v.checkOutTime ? `${escapeHtml(v.checkOutTime)}${outAddr ? ` • ${escapeHtml(outAddr)}` : ''}${v.checkOutGps ? ` (GPS ${escapeHtml(v.checkOutGps)})` : ''}${outMap ? ` <a href="${outMap}" target="_blank" rel="noopener" class="underline text-blue-700 ml-1">Map ↗</a>` : ''}` : 'Active — tap Check Out when done'}</div>
+                    ${v.checkOutTime && v.trip ? dvTripBox(v) : ''}
                     <div class="pt-1 flex flex-wrap items-center gap-1.5">
                       <span class="font-semibold text-slate-500 shrink-0">Work done:</span>
                       <input type="text" value="${escapeHtml(v.note || '')}" onchange="updateVisitNote('${wo.id}', '${v.id}', this.value)" placeholder="Add comment for Visit #${idx + 1}..." class="flex-1 min-w-[140px] px-2 py-1 rounded border border-slate-200 bg-white text-[11px] outline-none focus:ring-1 focus:ring-blue-500" />
                       <div class="flex items-center gap-1 bg-white border border-slate-200 rounded px-1.5 py-0.5 shrink-0">
-                        <input type="number" step="0.1" min="0" value="${v.km ? Number(v.km) : ''}" onchange="updateVisitKm('${wo.id}', '${v.id}', this.value)" placeholder="0" class="w-12 text-[11px] font-semibold outline-none text-right" />
+                        <input data-km="${v.id}" type="number" step="0.1" min="0" value="${v.km ? Number(v.km) : ''}" onchange="updateVisitKm('${wo.id}', '${v.id}', this.value)" placeholder="0" class="w-12 text-[11px] font-semibold outline-none text-right" />
                         <span class="text-[10px] text-slate-500 font-semibold">km</span>
                       </div>
                     </div>
@@ -3363,6 +3365,23 @@
       if (f.tagName !== 'TEXTAREA') t = t.replace(/\s*\n\s*/g, ' '); const room = f.maxLength > 0 ? f.maxLength - before.length - after.length : Infinity; if (t.length > room) { t = t.slice(0, room); showToast('The box is full', 'The end of what you said did not fit.', 'amber'); }
       f.setRangeText(t, from, to, 'end'); a.from = a.to = from + t.length; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    // ---- the drive from the shop to the job and back: worked out by the server when somebody checks in ----
+    const dvKm = n => Number(n).toLocaleString('en-CA', { maximumFractionDigits: 1 }) + ' km';
+    function dvTripText(v) {
+      const t = v && v.trip; if (!t) return navigator.onLine ? 'Working out the distance from the shop…' : 'The distance is added when you are back online.';
+      if (t.how === 'away') return 'This job is outside Fort McMurray. Please type the km yourself.'; if (!('kmThere' in t)) return 'This address is not on the map. Please type the km yourself.';
+      if (!t.kmThere && !t.kmBack) return 'This job is at the shop, so there is no drive.';
+      return `There ${dvKm(t.kmThere)}, about ${t.minThere} min. Back ${dvKm(t.kmBack)}, about ${t.minBack} min.`;
+    }
+    const dvTripBig = v => v && v.trip && v.trip.kmThere ? `${dvKm(v.trip.kmThere + v.trip.kmBack)}, about ${v.trip.minThere + v.trip.minBack} min of driving` : 'Drive from the shop';
+    const dvTripBox = v => `<div data-trip="${escapeHtml(v.id)}" class="flex items-start gap-2.5 rounded-lg bg-white border border-slate-200 p-2.5"><i data-lucide="car" class="w-5 h-5 text-blue-800 shrink-0 mt-0.5"></i><div class="min-w-0"><div data-trip-big class="text-sm font-bold text-slate-900">${escapeHtml(dvTripBig(v))}</div><div data-trip-text class="text-xs text-slate-600">${escapeHtml(dvTripText(v))}</div><div class="text-[10px] text-slate-400">From and to 166 Smallwood St. Map data © OpenStreetMap</div></div></div>`;
+    window.dvTripDraw = () => { // fills in the open job without touching what is being typed
+      const wo = state.workOrders.find(w => w.id === activeDetailId); if (!wo) return;
+      for (const e of document.querySelectorAll('#woDetailBody [data-trip]')) {
+        const v = (wo.visits || []).find(x => x.id === e.dataset.trip); if (!v) continue; e.querySelector('[data-trip-big]').textContent = dvTripBig(v); e.querySelector('[data-trip-text]').textContent = dvTripText(v);
+        const box = document.querySelector(`#woDetailBody [data-km="${CSS.escape(v.id)}"]`); if (box && !box.value && v.km) box.value = v.km; const live = document.getElementById('activeVisitKm'); if (live && !live.value && !v.checkOutTime && v.km) live.value = v.km;
+      }
+    };
     function renderVendors(el) {
       el.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
@@ -4235,13 +4254,13 @@
               date: dMatch ? dMatch[0] : (wo.date || todayISO()),
               type: 'Job Site Visit',
               driver: v.by || wo.employee || '',
-              fromLoc: 'Previous / Shop',
+              fromLoc: v.trip && v.trip.kmThere ? '166 Smallwood St (and back)' : 'Previous / Shop',
               toLoc: v.checkInAddress || wo.location || '',
               odoStart: '',
               odoEnd: '',
               km,
               woNumber: wo.number || '',
-              notes: `Visit #${idx + 1}${v.note ? ' — ' + v.note : ''}`
+              notes: `Visit #${idx + 1}${v.trip && v.trip.kmThere ? `, about ${v.trip.minThere} min there and ${v.trip.minBack} min back` : ''}${v.note ? ' — ' + v.note : ''}`
             });
           }
         });

@@ -111,7 +111,7 @@ function receive(docs) {
     else if (now !== undefined && l !== undefined) { put(d.p, merge(parse(was), parse(l), parse(now))); shown = mine = true; }
     else mine = true; // changed here, removed there: keep the change
   }
-  if (shown) redraw(); if (mine) soon();
+  if (shown) redraw(); if (mine) soon(); window.dvTripDraw?.();
 }
 function redraw() {
   const a = document.activeElement;
