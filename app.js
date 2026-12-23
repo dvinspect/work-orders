@@ -154,7 +154,7 @@ const keep = async list => { const v = list && {who: dvMe.id, list}; const d = a
 const kept = async () => { const d = await box; return d ? new Promise(r => { const q = d.transaction('d').objectStore('d').get('unsent'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }) : null; };
 
 /* ---- sending ---- */
-function say(t) { const e = document.getElementById('syncStatusText'); if (e) { e.textContent = t; e.parentElement.dataset.ok = t === 'Saved on server' ? 'yes' : 'no'; e.parentElement.setAttribute('aria-label', t); } }
+function say(t) { const e = document.getElementById('syncStatusText'); if (e) { e.textContent = t; e.parentElement.dataset.ok = t === 'Saved on server' ? 'yes' : 'no'; e.parentElement.setAttribute('aria-label', t); } for (const x of document.querySelectorAll('[data-saved]')) x.textContent = t === 'Saved on server' ? 'Everything is saved' : t; }
 function soon() { clearTimeout(timer); timer = setTimeout(send, 350); }
 async function send() {
   if (dead) return; if (busy) { again = true; return; }
@@ -198,7 +198,8 @@ async function follow() {
 }
 
 window.dvNotifs = () => (state.notifications || []).filter(n => dvMe.role === 'staff' ? n.to === dvMe.name : !n.to || n.to === dvMe.name);
-window.dvCall = call;
+window.dvCall = call; window.dvAsk = ask;
+window.dvFlush = async ms => { const end = Date.now() + ms; while (dvUnsent() && navigator.onLine && Date.now() < end) { await send(); if (dvUnsent()) await wait(busy ? 100 : 700); } return !dvUnsent(); }; // true: the server has everything
 window.dvSignOut = async () => {
   if (window.dvUnsent && dvUnsent()) { await send(); if (dvUnsent()) { showToast('Not saved yet', 'Some changes are still waiting to be sent. Sign out once they are saved.', 'amber'); return; } }
   try { await ask('/_api/logout', {method: 'POST', headers: {'X-Home-App': '1'}}); localStorage.removeItem('dv_workorders_screen'); await keep(null); } catch { showToast('No connection', 'You are still signed in.', 'amber'); return; }
